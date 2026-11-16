@@ -99,8 +99,13 @@ const sfx = (() => {
     function play(name) {
         if (muted || !recipes[name]) return;
         const c = ensureContext();
-        if (!c || c.state !== "running") return;
-        try { recipes[name](); } catch { /* audio is best-effort */ }
+        if (!c) return;
+        const run = () => { try { recipes[name](); } catch { /* audio is best-effort */ } };
+        if (c.state === "running") return run();
+        // The context is still waking up on the first gesture: play as soon as it is ready,
+        // but drop the sound if that takes long enough to feel detached from the action.
+        const asked = Date.now();
+        c.resume().then(() => { if (!muted && Date.now() - asked < 400) run(); }).catch(() => { /* best-effort */ });
     }
 
     function setMuted(value) {
@@ -109,5 +114,104 @@ const sfx = (() => {
         return muted;
     }
 
-    return { play, setMuted, isMuted: () => muted };
+    // ---- Music ----
+    // A small generative sequencer: each mood is a tempo, a key, a four-bar chord loop and a
+    // pentatonic scale the melody wanders over. Notes are scheduled a little ahead of time.
+    const MUSIC_KEY = "dragons-reckoning-music";
+    const MINOR = [0, 3, 5, 7, 10];
+    const MAJOR = [0, 2, 4, 7, 9];
+    const MOODS = {
+        title:  { bpm: 62,  root: 50, chords: [0, -4, 3, -2], scale: MINOR, density: 0.35, lead: "sine",     bassEvery: 8, bass: "sine" },
+        town:   { bpm: 88,  root: 48, chords: [0, -5, -3, 5], scale: MAJOR, density: 0.5,  lead: "triangle", bassEvery: 4, bass: "triangle" },
+        wild:   { bpm: 72,  root: 45, chords: [0, -4, 3, -2], scale: MINOR, density: 0.3,  lead: "sine",     bassEvery: 8, bass: "sine" },
+        battle: { bpm: 136, root: 45, chords: [0, 0, -4, -2], scale: MINOR, density: 0.55, lead: "triangle", bassEvery: 2, bass: "triangle" },
+        boss:   { bpm: 150, root: 43, chords: [0, 1, 0, -2],  scale: MINOR, density: 0.65, lead: "square",   bassEvery: 1, bass: "sawtooth" }
+    };
+    const STEPS_PER_BAR = 8;
+    let musicOn = true;
+    try { musicOn = localStorage.getItem(MUSIC_KEY) !== "0"; } catch { /* storage unavailable */ }
+    let musicGain = null;
+    let moodName = null;
+    let step = 0;
+    let nextTime = 0;
+    let melodyIndex = 4;
+    let timer = null;
+
+    const midiToFreq = note => 440 * Math.pow(2, (note - 69) / 12);
+
+    function musicNote(note, t, duration, type, peak) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(midiToFreq(note), t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(peak, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(gain).connect(musicGain);
+        osc.start(t);
+        osc.stop(t + duration + 0.05);
+    }
+
+    function scheduleStep(mood, index, t, stepDur) {
+        const bar = Math.floor(index / STEPS_PER_BAR) % mood.chords.length;
+        const inBar = index % STEPS_PER_BAR;
+        const chordRoot = mood.root + mood.chords[bar];
+        const harsh = mood.lead === "square" ? 0.5 : 1;   // square and saw waves sound louder
+        if (inBar === 0) {
+            // A soft fifth held under the whole bar.
+            musicNote(chordRoot + 12, t, stepDur * STEPS_PER_BAR, "sine", 0.05);
+            musicNote(chordRoot + 19, t, stepDur * STEPS_PER_BAR, "sine", 0.035);
+        }
+        if (inBar % mood.bassEvery === 0) {
+            musicNote(chordRoot - (mood.bass === "sawtooth" ? 12 : 0), t, stepDur * mood.bassEvery * 0.9, mood.bass, mood.bass === "sawtooth" ? 0.05 : 0.12);
+        }
+        if (Math.random() < mood.density) {
+            melodyIndex = Math.max(0, Math.min(9, melodyIndex + Math.floor(Math.random() * 5) - 2));
+            const note = mood.root + 12 + mood.scale[melodyIndex % 5] + 12 * Math.floor(melodyIndex / 5);
+            musicNote(note, t, stepDur * 1.8, mood.lead, 0.07 * harsh);
+        }
+    }
+
+    function tick() {
+        if (!ctx || !musicGain) return;
+        const audible = musicOn && !muted && moodName && !document.hidden;
+        musicGain.gain.setTargetAtTime(audible ? 0.5 : 0, ctx.currentTime, 0.15);
+        if (!audible || ctx.state !== "running") return;
+        const mood = MOODS[moodName];
+        const stepDur = 60 / mood.bpm / 2;
+        if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05;   // first run, or the tab was asleep
+        while (nextTime < ctx.currentTime + 0.25) {
+            scheduleStep(mood, step, nextTime, stepDur);
+            nextTime += stepDur;
+            step++;
+        }
+    }
+
+    /** Switches the background music. Pass null for silence. Safe to call before audio is unlocked. */
+    function music(name) {
+        const next = MOODS[name] ? name : null;
+        if (next === moodName) return;
+        moodName = next;
+        step = 0;
+        nextTime = 0;
+        if (!timer) {
+            timer = setInterval(() => {
+                if (!ctx) return;   // created on the first user gesture
+                if (!musicGain) {
+                    musicGain = ctx.createGain();
+                    musicGain.gain.value = 0;
+                    musicGain.connect(master);
+                }
+                try { tick(); } catch { /* audio is best-effort */ }
+            }, 100);
+        }
+    }
+
+    function setMusic(value) {
+        musicOn = value;
+        try { localStorage.setItem(MUSIC_KEY, musicOn ? "1" : "0"); } catch { /* storage unavailable */ }
+        return musicOn;
+    }
+
+    return { play, setMuted, isMuted: () => muted, music, setMusic, isMusicOn: () => musicOn };
 })();

@@ -1,7 +1,8 @@
 // Static game data. Everything that defines "what exists" in the world lives here.
 
 // Store tiers unlock as the player levels up.
-const TIER_UNLOCK_LEVEL = { 1: 1, 2: 4, 3: 8, 4: 12 };
+// Tier 5 is New Game+ stock: its items are also marked ngOnly.
+const TIER_UNLOCK_LEVEL = { 1: 1, 2: 4, 3: 8, 4: 12, 5: 18 };
 
 const ITEMS = {
     // ---- Weapons: power adds to attack; durability drops by 1 per swing. ----
@@ -13,6 +14,7 @@ const ITEMS = {
     runeblade:  { type: "weapon", name: "Runeblade", power: 58, price: 420, durability: 45, tier: 3, crit: 0.05, desc: "Hums with old magic." },
     frostbrand: { type: "weapon", name: "Frostbrand", power: 70, price: 650, durability: 50, tier: 4, pierce: 0.5, desc: "Ignores half of enemy armor." },
     dragonbane: { type: "weapon", name: "Dragonbane", power: 85, price: 900, durability: 60, tier: 4, bonusVs: "dragon", desc: "+50% damage against dragonkind." },
+    starfall:   { type: "weapon", name: "Starfall Blade", power: 110, price: 1600, durability: 70, tier: 5, ngOnly: true, crit: 0.1, desc: "Forged from the Dragon's own hoard. +10% critical chance." },
 
     // ---- Armor: defense is flat damage reduction. ----
     cloth:       { type: "armor", name: "Cloth Tunic", defense: 0, price: 0, tier: 0, desc: "Keeps the wind off." },
@@ -20,6 +22,7 @@ const ITEMS = {
     chain:       { type: "armor", name: "Chainmail", defense: 7, price: 160, tier: 2, desc: "Turns aside blades." },
     plate:       { type: "armor", name: "Plate Armor", defense: 12, price: 360, tier: 3, desc: "Heavy, but you will live." },
     dragonscale: { type: "armor", name: "Dragonscale Mail", defense: 18, price: 700, tier: 4, fireResist: 0.5, desc: "Halves fire damage." },
+    aegis:       { type: "armor", name: "Aegis Plate", defense: 26, price: 1400, tier: 5, ngOnly: true, fireResist: 0.25, desc: "Blunts fire by a quarter." },
 
     // ---- Accessories: one passive each. ----
     gold_ring:    { type: "accessory", name: "Gold Ring", passive: "gold", value: 0.3, price: 90, tier: 1, desc: "+30% gold from battles." },
@@ -29,6 +32,7 @@ const ITEMS = {
     ember_amulet: { type: "accessory", name: "Ember Amulet", passive: "fireResist", value: 0.5, price: 320, tier: 3, desc: "Halves fire damage." },
     vampire_fang: { type: "accessory", name: "Vampire Fang", passive: "lifesteal", value: 0.1, price: 420, tier: 3, desc: "Heal 10% of damage dealt." },
     titan_belt:   { type: "accessory", name: "Titan's Belt", passive: "damage", value: 0.15, price: 600, tier: 4, desc: "+15% damage dealt." },
+    phoenix_feather: { type: "accessory", name: "Phoenix Feather", passive: "revive", value: 0.3, price: 1500, tier: 5, ngOnly: true, desc: "Once per fight, rise from a killing blow at 30% health." },
 
     // ---- Consumables: stack in the bag. ----
     potion_s:        { type: "consumable", name: "Small Potion", heal: 30, price: 10, tier: 1, desc: "Restores 30 health." },
@@ -99,6 +103,102 @@ const NG_PLUS = { health: 1.25, attack: 1.15, reward: 1.25 };
 const TRAIT_LABELS = {
     poison: "Venomous", burn: "Fire", stun: "Chilling", double_strike: "Double Strike",
     lifesteal: "Lifesteal", gold_steal: "Pickpocket", reflect: "Reflects Damage", heal: "Self-Heal"
+};
+
+// Emoji drawn on the generated portrait when a monster has no image file.
+const MONSTER_GLYPHS = {
+    slime: "🟢", bat: "🦇", beast: "🐗", cave_troll: "👹",
+    spider: "🕷️", bandit: "🥷", dire_wolf: "🐺", forest_witch: "🧙",
+    goblin: "👺", skeleton: "💀", golem: "🗿", mine_overseer: "⛏️",
+    ice_wraith: "👻", frost_giant: "🧊", harpy: "🦅", wyvern: "🐲",
+    drake: "🦎", cultist: "🕯️", dragon: "🐉", drake_whelp: "🦎"
+};
+
+// ---- Combat skills ----
+// Focus is the resource skills spend. It refills a little every round, faster when you Defend.
+const FOCUS = { max: 5, start: 2, perTurn: 1, defendBonus: 1 };
+
+// hit: chance to land; mult: damage multiplier; wear: weapon uses spent; level: when it unlocks.
+const SKILLS = {
+    heavy:   { name: "Heavy Strike", level: 1, cost: 2, hit: 0.65, mult: 1.8, wear: 2, critBonus: 0.1,
+               desc: "A slow, brutal swing. 1.8x damage, +10% crit, wears the weapon twice." },
+    bash:    { name: "Stunning Blow", level: 3, cost: 2, hit: 0.8, mult: 0.8, wear: 1, stagger: true,
+               desc: "Light damage. The enemy loses its next move; bosses hit for half instead." },
+    wind:    { name: "Second Wind", level: 6, cost: 3, healFrac: 0.25, cure: ["poison", "burn"],
+               desc: "Recover 25% of max health and shake off poison and burn." },
+    execute: { name: "Finisher", level: 10, cost: 3, hit: 0.85, mult: 1.2, wear: 1, executeBelow: 0.3, executeMult: 2.5,
+               desc: "1.2x damage, or 2.5x against a target below 30% health." }
+};
+const SKILL_ORDER = ["heavy", "bash", "wind", "execute"];
+
+// Every ordinary enemy sometimes winds up a telegraphed heavy hit. Defend or stun through it.
+const CRUSH = { chance: 0.2, mult: 1.8 };
+
+// ---- Gear drops ----
+// Dropped weapons and armor come in rarities that raise power, defense and resale value.
+const RARITIES = {
+    fine: { name: "Fine", bonus: 0.15 },
+    rare: { name: "Rare", bonus: 0.3 },
+    epic: { name: "Epic", bonus: 0.5 }
+};
+const GEAR_DROP = {
+    chance: 0.12,          // ordinary enemies
+    bossFirst: 1,          // first time a boss falls
+    bossRematch: 0.25,
+    odds: [["fine", 0.6], ["rare", 0.3], ["epic", 0.1]],
+    bossOdds: [["rare", 0.65], ["epic", 0.35]]
+};
+const REPAIR_RATIO = 0.4;   // a full repair costs this share of the weapon's price
+
+// ---- Perks ----
+// Every level after the first grants one perk point to spend on the Hero screen.
+const PERKS = {
+    might:     { name: "Might", value: 2, desc: "+2 attack." },
+    vigor:     { name: "Vigor", value: 12, desc: "+12 max health." },
+    guard:     { name: "Guard", value: 1, desc: "+1 defense." },
+    precision: { name: "Precision", value: 0.02, desc: "+2% critical chance." }
+};
+const PERK_ORDER = ["might", "vigor", "guard", "precision"];
+
+// ---- New Game+ elites ----
+// From New Game+ on, ordinary enemies are sometimes Elite: tougher, richer, and always carrying gear.
+const ELITE = { chance: 0.2, health: 1.4, attack: 1.3, reward: 2 };
+
+// ---- Exploration ----
+const EVENT_CHANCE = 0.22;   // share of Explore attempts that find something other than a fight
+const EVENT_WEIGHTS = [["chest", 3], ["shrine", 2], ["campfire", 2], ["merchant", 2], ["hideout", 1]];
+
+// ---- Bounties ----
+const QUESTS = { offers: 3, maxActive: 2, goldRatio: 0.8, xpRatio: 0.5 };
+
+// ---- Achievements (the unlock conditions live in state.js) ----
+const ACHIEVEMENTS = [
+    { id: "first_blood", name: "First Blood", desc: "Win your first fight." },
+    { id: "hunter", name: "Hunter", desc: "Defeat 50 enemies." },
+    { id: "troll_slayer", name: "Under the Hill", desc: "Defeat the Cave Troll." },
+    { id: "witch_slayer", name: "Hex Breaker", desc: "Defeat the Forest Witch." },
+    { id: "overseer_slayer", name: "Shift's Over", desc: "Defeat the Mine Overseer." },
+    { id: "wyvern_slayer", name: "Sky Hunter", desc: "Defeat the Wyvern." },
+    { id: "dragonslayer", name: "Dragon's Reckoning", desc: "Defeat the Dragon." },
+    { id: "flawless", name: "Untouched", desc: "Win a fight at full health." },
+    { id: "close_call", name: "Close Call", desc: "Win a fight with 10% health or less." },
+    { id: "veteran", name: "Veteran", desc: "Reach level 10." },
+    { id: "legend", name: "Legend", desc: "Reach level 20." },
+    { id: "hoarder", name: "Hoarder", desc: "Hold 1,000 gold at once." },
+    { id: "treasure", name: "Treasure Hunter", desc: "Own an Epic item." },
+    { id: "bounty_hunter", name: "Bounty Hunter", desc: "Complete 5 bounties." },
+    { id: "again", name: "Once More", desc: "Begin New Game+." },
+    { id: "elite_killer", name: "Giant Killer", desc: "Defeat an Elite enemy." }
+];
+
+// ---- World map ----
+const ZONE_GLYPHS = { town: "🏘️", cave: "🕳️", forest: "🌲", mines: "⛏️", peaks: "🏔️", lair: "🌋" };
+const MAP_NODES = { town: [60, 232], cave: [165, 150], forest: [270, 228], mines: [372, 132], peaks: [468, 200], lair: [542, 76] };
+
+// Player statuses during a fight.
+const STATUS_LABELS = {
+    poison: "Poison", burn: "Burn", stun: "Stun", weakened: "Weakened",
+    strength: "Strength", fireward: "Fire Ward", defend: "Defending"
 };
 
 // ---- Zones ----

@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dragon's Reckoning: a browser RPG. Gear up, learn the five wilds, and climb to the Dragon's lair.">
+    <meta name="theme-color" content="#0b0810">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%89%3C/text%3E%3C/svg%3E">
     <title>Dragon's Reckoning</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
@@ -13,13 +16,16 @@
         <header id="topbar">
             <h1>Dragon's Reckoning</h1>
             <p class="tagline">Every choice you make determines your very future.</p>
-            <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">Sound on</button>
+            <div class="top-actions">
+                <button id="musicBtn" class="icon-btn" type="button" aria-label="Toggle music" title="Toggle music (N)">Music on</button>
+                <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">Sound on</button>
+            </div>
         </header>
 
         <section id="hud" aria-label="Player stats">
             <div class="stat-card">
                 <span class="stat-label">Health</span>
-                <div class="bar"><div id="hpBar" class="bar-fill hp"></div></div>
+                <div class="bar"><div id="hpGhost" class="bar-ghost"></div><div id="hpBar" class="bar-fill hp"></div></div>
                 <span class="stat-value" id="hpText">100 / 100</span>
                 <div class="status-tags" id="playerStatuses"></div>
             </div>
@@ -46,7 +52,36 @@
 
         <main id="game">
             <section id="scene">
-                <div id="monsterPanel" class="monster-panel hidden">
+                <div id="stage" class="stage hidden">
+                <div id="playerWrap" class="fighter">
+                    <div class="avatar">
+                        <svg viewBox="0 0 100 100" role="img" aria-label="Your hero">
+                            <defs>
+                                <linearGradient id="heroCloak" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0" stop-color="#9b72ff"/><stop offset="1" stop-color="#34205f"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M28 96 C28 64 37 50 50 50 C63 50 72 64 72 96 Z" fill="url(#heroCloak)"/>
+                            <circle cx="50" cy="37" r="13" fill="#eccfae"/>
+                            <path d="M34 39 C32 18 68 18 66 39 C60 29 40 29 34 39 Z" fill="#34205f"/>
+                            <rect x="75" y="18" width="5" height="50" rx="2.5" fill="#e3eaf5" transform="rotate(14 77 43)"/>
+                            <rect x="66" y="62" width="18" height="5" rx="2.5" fill="#f5c542" transform="rotate(14 75 64)"/>
+                            <circle cx="25" cy="68" r="13" fill="#5a3bb8" stroke="#f5c542" stroke-width="2.5"/>
+                            <path d="M25 60 L25 76 M17 68 L33 68" stroke="#f5c542" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="fighter-body">
+                        <div class="monster-head">
+                            <span class="monster-name">You</span>
+                            <span class="monster-level" id="stageLevel"></span>
+                        </div>
+                        <div class="bar"><div id="stageHpGhost" class="bar-ghost"></div><div id="stageHpBar" class="bar-fill hp"></div></div>
+                        <span class="stat-value" id="stageHpText"></span>
+                        <div class="focus" id="focusPips" aria-label="Focus"></div>
+                        <div class="status-tags" id="stageStatuses"></div>
+                    </div>
+                </div>
+                <div id="monsterPanel" class="monster-panel">
                     <div id="spriteWrap" class="sprite-wrap">
                         <img id="monsterSprite" class="sprite" alt="">
                         <div class="slash"></div>
@@ -56,11 +91,12 @@
                             <span class="monster-name" id="monsterName"></span>
                             <span class="monster-level" id="monsterLevel"></span>
                         </div>
-                        <div class="bar"><div id="monsterHpBar" class="bar-fill enemy"></div></div>
+                        <div class="bar"><div id="monsterHpGhost" class="bar-ghost"></div><div id="monsterHpBar" class="bar-fill enemy"></div></div>
                         <div class="monster-foot">
                             <span class="stat-value" id="monsterHpText"></span>
                             <span class="monster-traits" id="monsterTraits"></span>
                         </div>
+                        <div id="intent" class="intent hidden"></div>
                         <div id="addWrap" class="add-wrap hidden">
                             <img id="addSprite" class="sprite small" alt="">
                             <div class="slash"></div>
@@ -72,6 +108,7 @@
                         </div>
                     </div>
                 </div>
+                </div>
                 <div id="text" class="narrative"></div>
                 <div id="inventory" class="inventory hidden"></div>
                 <div id="log" class="log" aria-live="polite"></div>
@@ -81,6 +118,7 @@
         </main>
     </div>
 
+    <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="flash" aria-hidden="true"></div>
     <div id="overlay" class="overlay" aria-live="assertive"></div>
 

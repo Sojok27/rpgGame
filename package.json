@@ -1,0 +1,10 @@
+{
+  "name": "dragons-reckoning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser RPG in plain HTML, CSS and JavaScript. No build step.",
+  "scripts": {
+    "start": "npx serve .",
+    "test": "node test/smoke.js"
+  }
+}

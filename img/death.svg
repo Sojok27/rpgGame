@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0a10"/>
+      <stop offset="0.7" stop-color="#2a0f18"/>
+      <stop offset="1" stop-color="#090608"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#d93a4a" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#d93a4a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="800" cy="330" r="330" fill="url(#moon)" opacity="0.5"/>
+  <circle cx="800" cy="330" r="120" fill="#b5283a"/>
+  <!-- dead trees -->
+  <g stroke="#060406" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M250 780 L250 500 M250 600 L190 530 M250 560 L320 490 M250 640 L300 600 M190 530 L170 480 M320 490 L330 440"/>
+    <path d="M1360 780 L1360 470 M1360 590 L1430 520 M1360 540 L1290 470 M1360 640 L1310 600 M1430 520 L1450 470 M1290 470 L1280 420"/>
+  </g>
+  <!-- ground -->
+  <path d="M0 780 Q400 720 800 770 T1600 760 L1600 900 L0 900 Z" fill="#060406"/>
+  <!-- the fallen hero's sword and shield -->
+  <g transform="translate(800 770)">
+    <rect x="-7" y="-250" width="14" height="250" rx="5" fill="#0d0a0e" transform="rotate(8)"/>
+    <rect x="-52" y="-196" width="104" height="14" rx="7" fill="#0d0a0e" transform="rotate(8)"/>
+    <circle cx="-110" cy="-14" r="56" fill="#0d0a0e"/>
+    <path d="M26 -160 q60 30 40 110 q-30 -40 -60 -30 z" fill="#3a0d16"/>
+  </g>
+  <!-- crows -->
+  <g fill="#060406">
+    <path d="M520 260 q20 -20 40 0 q20 -20 40 0 q-20 -6 -40 10 q-20 -16 -40 -10 z"/>
+    <path d="M1040 200 q16 -16 32 0 q16 -16 32 0 q-16 -5 -32 8 q-16 -13 -32 -8 z"/>
+    <path d="M650 150 q12 -12 24 0 q12 -12 24 0 q-12 -4 -24 6 q-12 -10 -24 -6 z"/>
+  </g>
+</svg>

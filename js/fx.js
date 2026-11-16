@@ -42,7 +42,8 @@ const fx = (() => {
     const sprites = {
         boss: () => document.querySelector("#spriteWrap"),
         add: () => document.querySelector("#addWrap"),
-        player: () => document.querySelector("#hud .stat-card"),
+        // In a fight the hero stands on the stage; elsewhere effects land on the health card.
+        player: () => (battle ? document.querySelector("#playerWrap") : null) || document.querySelector("#hud .stat-card"),
         gold: () => document.querySelectorAll("#hud .stat-card")[2]
     };
 
@@ -68,6 +69,12 @@ const fx = (() => {
         if (reduceMotion) return;
         const wrap = sprites[target]();
         if (wrap) restartAnimation(wrap, "lunge", 500);
+    }
+
+    /** The hero steps into a swing. */
+    function playerAttack() {
+        if (reduceMotion) return;
+        restartAnimation(document.querySelector("#playerWrap"), "strike", 400);
     }
 
     function spriteHeal(target = "boss") {
@@ -126,7 +133,7 @@ const fx = (() => {
     function overlay(image, title, subtitle, kind, hold = 2600) {
         return new Promise(resolve => {
             if (!overlayEl) return resolve();
-            overlayEl.innerHTML = `<img src="${image}" alt=""><div class="overlay-text"><h2>${title}</h2><p>${subtitle}</p></div>`;
+            overlayEl.innerHTML = `<img src="${image}" alt="" onerror="this.remove()"><div class="overlay-text"><h2>${title}</h2><p>${subtitle}</p></div>`;
             overlayEl.className = "overlay show " + kind;
             setTimeout(() => {
                 overlayEl.classList.add("fade");
@@ -135,7 +142,7 @@ const fx = (() => {
         });
     }
 
-    return { shake, flash, float, gold, spriteHit, spriteMiss, spriteAttack, spriteHeal, spriteDeath, spriteEnter, spriteState, playerHurt, playerHealed, levelUp, overlay, sprites, DEATH_MS };
+    return { shake, flash, float, gold, playerAttack, spriteHit, spriteMiss, spriteAttack, spriteHeal, spriteDeath, spriteEnter, spriteState, playerHurt, playerHealed, levelUp, overlay, sprites, DEATH_MS };
 })();
 
 // Called by state.changeHealth whenever the player's health actually moves.
