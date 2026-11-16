@@ -1,66 +1,41 @@
 // Mutable game state. `player` is the hero, `battle` is the current fight (or null).
-// Other modules read these as live bindings and mutate them only through the functions here.
 
-import { BASE_HEALTH, DRAGON, HEALTH_PER_LEVEL, ITEMS, MAX_LEVEL, NG_PLUS, SELL_RATIO, SLOT_TYPES, TIER_UNLOCK_LEVEL, ZONES, xpToNext } from "./data";
-import type { Battle, DamageCause, EquippedItem, GearPiece, ItemDef, ItemType, MonsterDef, Passive, Player, SlotType, Zone } from "./types";
-
-export let player: Player = blankPlayer();
-export let battle: Battle | null = null;
+let player = null;
+let battle = null;
 let nextUid = 1;
 
-type HealthListener = (delta: number, cause: DamageCause) => void;
-let healthListener: HealthListener | null = null;
-
-/** Registers the effects layer so it can react to health changes without state depending on it. */
-export function onHealthChanged(listener: HealthListener): void {
-    healthListener = listener;
-}
-
-export function setBattle(next: Battle | null): void {
-    battle = next;
-}
-
-/** Returns the active battle; call only from code that runs during combat. */
-export function currentBattle(): Battle {
-    if (!battle) throw new Error("No battle in progress");
-    return battle;
-}
-
-function blankPlayer(): Player {
-    return {
+function newPlayer() {
+    nextUid = 1;
+    const p = {
         level: 1,
-        xp: 0,
+        xp: 0,                                               // progress toward the next level
         health: BASE_HEALTH,
         maxHealth: BASE_HEALTH,
         gold: 150,
         ngPlus: 0,
         kills: 0,
         deaths: 0,
-        bossesDefeated: {},
-        gear: [],
-        bag: {},
-        equipment: { weapon: null, armor: null, accessory: null }
+        bossesDefeated: {},                                  // monster id -> true
+        gear: [],                                            // owned equipment instances {uid, id, durability}
+        bag: {},                                             // consumable id -> quantity
+        equipment: { weapon: null, armor: null, accessory: null }   // slot -> uid
     };
-}
-
-export function newPlayer(): Player {
-    nextUid = 1;
-    player = blankPlayer();
+    player = p;
     equipItem(addGear("stick").uid);
     equipItem(addGear("cloth").uid);
-    return player;
+    return p;
 }
 
 // ---- Save / load ----
 
 const SAVE_KEY = "dragons-reckoning-save-v1";
 
-export function hasSave(): boolean {
+function hasSave() {
     try { return Boolean(localStorage.getItem(SAVE_KEY)); } catch { return false; }
 }
 
-export function saveGame(): boolean {
-    if (battle) return false;   // never save mid-fight
+function saveGame() {
+    if (!player || battle) return false;   // never save mid-fight
     try {
         localStorage.setItem(SAVE_KEY, JSON.stringify({ player, nextUid, savedAt: Date.now() }));
         return true;
@@ -69,13 +44,13 @@ export function saveGame(): boolean {
     }
 }
 
-export function loadGame(): boolean {
+function loadGame() {
     try {
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return false;
-        const data = JSON.parse(raw) as { player?: Partial<Player>; nextUid?: number };
+        const data = JSON.parse(raw);
         if (!data.player || !data.player.equipment) return false;
-        player = { ...blankPlayer(), ...data.player } as Player;
+        player = { ...newPlayerShape(), ...data.player };
         nextUid = data.nextUid || (Math.max(0, ...player.gear.map(g => g.uid)) + 1);
         return true;
     } catch {
@@ -83,53 +58,52 @@ export function loadGame(): boolean {
     }
 }
 
-export function deleteSave(): void {
+function deleteSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch { /* storage unavailable */ }
+}
+
+function newPlayerShape() {
+    return { deaths: 0, ngPlus: 0, kills: 0, bossesDefeated: {}, bag: {} };
 }
 
 // ---- Items ----
 
-export function itemDef(id: string): ItemDef {
-    const def = ITEMS[id];
-    if (!def) throw new Error(`Unknown item: ${id}`);
-    return def;
+function itemDef(id) {
+    return ITEMS[id];
 }
 
-export function addGear(id: string): GearPiece {
+function addGear(id) {
     const def = itemDef(id);
-    const piece: GearPiece = { uid: nextUid++, id, durability: def.durability ?? null };
+    const piece = { uid: nextUid++, id, durability: def.durability ?? null };
     player.gear.push(piece);
     return piece;
 }
 
-export function gearByUid(uid: number | null): GearPiece | null {
-    if (uid === null) return null;
+function gearByUid(uid) {
     return player.gear.find(g => g.uid === uid) || null;
 }
 
-export function ownsGear(id: string): boolean {
+function ownsGear(id) {
     return player.gear.some(g => g.id === id);
 }
 
-export function equipped(slot: SlotType): EquippedItem | null {
+function equipped(slot) {
     const piece = gearByUid(player.equipment[slot]);
     return piece ? { ...itemDef(piece.id), ...piece } : null;
 }
 
-export function equipItem(uid: number): boolean {
+function equipItem(uid) {
     const piece = gearByUid(uid);
     if (!piece) return false;
-    const type = itemDef(piece.id).type;
-    if (type === "consumable") return false;
-    player.equipment[type] = uid;
+    player.equipment[itemDef(piece.id).type] = uid;
     return true;
 }
 
-export function unequipItem(slot: SlotType): void {
+function unequipItem(slot) {
     player.equipment[slot] = null;
 }
 
-export function removeGear(uid: number): GearPiece | null {
+function removeGear(uid) {
     const idx = player.gear.findIndex(g => g.uid === uid);
     if (idx === -1) return null;
     const [piece] = player.gear.splice(idx, 1);
@@ -139,78 +113,66 @@ export function removeGear(uid: number): GearPiece | null {
     return piece;
 }
 
-export function sellValue(id: string): number {
+function sellValue(id) {
     return Math.floor(itemDef(id).price * SELL_RATIO);
 }
 
-export function addToBag(id: string, qty = 1): void {
+function addToBag(id, qty = 1) {
     player.bag[id] = (player.bag[id] || 0) + qty;
 }
 
-export function takeFromBag(id: string, qty = 1): boolean {
-    const have = player.bag[id] || 0;
-    if (have < qty) return false;
-    player.bag[id] = have - qty;
+function takeFromBag(id, qty = 1) {
+    if (!player.bag[id] || player.bag[id] < qty) return false;
+    player.bag[id] -= qty;
     if (player.bag[id] === 0) delete player.bag[id];
     return true;
 }
 
-export interface BagEntry extends ItemDef {
-    id: string;
-    qty: number;
-}
-
-export function bagEntries(): BagEntry[] {
+function bagEntries() {
     return Object.entries(player.bag).map(([id, qty]) => ({ ...itemDef(id), id, qty }));
 }
 
 // ---- Derived stats ----
 
-export function passiveValue(name: Passive): number {
+function passiveValue(name) {
     let total = 0;
     SLOT_TYPES.forEach(slot => {
         const item = equipped(slot);
         if (!item) return;
-        if (item.passive === name) total += item.value ?? 0;
+        if (item.passive === name) total += item.value;
         if (name === "crit" && item.crit) total += item.crit;
         if (name === "fireResist" && item.fireResist) total += item.fireResist;
     });
     return total;
 }
 
-function weaponPower(): number {
+function weaponPower() {
     const weapon = equipped("weapon");
-    return weapon ? weapon.power ?? 0 : 2;   // bare fists
+    return weapon ? weapon.power : 2;   // bare fists
 }
 
-export function playerAttack(): number {
+function playerAttack() {
     return weaponPower() + 4 + player.level * 2;
 }
 
-export function playerDefense(): number {
+function playerDefense() {
     const armor = equipped("armor");
-    return (armor ? armor.defense ?? 0 : 0) + Math.floor(player.level / 2);
+    return (armor ? armor.defense : 0) + Math.floor(player.level / 2);
 }
 
-export function playerCritChance(): number {
+function playerCritChance() {
     return 0.05 + passiveValue("crit");
 }
 
-export function playerDodgeChance(): number {
+function playerDodgeChance() {
     return passiveValue("dodge");
 }
 
-export function storeTierUnlocked(tier: number): boolean {
+function storeTierUnlocked(tier) {
     return tier === 0 || (TIER_UNLOCK_LEVEL[tier] ?? Infinity) <= player.level;
 }
 
-export interface StockItem extends ItemDef {
-    id: string;
-    unlocked: boolean;
-    owned: boolean;
-}
-
-export function storeStock(type: ItemType): StockItem[] {
+function storeStock(type) {
     return Object.entries(ITEMS)
         .filter(([, def]) => def.type === type && def.price > 0)
         .map(([id, def]) => ({ id, ...def, unlocked: storeTierUnlocked(def.tier), owned: type !== "consumable" && ownsGear(id) }));
@@ -218,12 +180,12 @@ export function storeStock(type: ItemType): StockItem[] {
 
 // ---- Progression ----
 
-export function maxHealthForLevel(level: number): number {
+function maxHealthForLevel(level) {
     return BASE_HEALTH + (level - 1) * HEALTH_PER_LEVEL;
 }
 
 /** Adds XP and returns the number of levels gained. */
-export function gainXp(amount: number): number {
+function gainXp(amount) {
     player.xp += amount;
     let levelsGained = 0;
     while (player.level < MAX_LEVEL && player.xp >= xpToNext(player.level)) {
@@ -239,22 +201,22 @@ export function gainXp(amount: number): number {
     return levelsGained;
 }
 
-export function rewardGold(base: number): number {
+function rewardGold(base) {
     const variance = 0.85 + Math.random() * 0.3;
     return Math.max(1, Math.round(base * variance * (1 + passiveValue("gold"))));
 }
 
-export function rewardXp(base: number): number {
+function rewardXp(base) {
     return Math.max(1, Math.round(base * (1 + passiveValue("xp"))));
 }
 
 // ---- Zones ----
 
-export function zoneUnlocked(zone: Zone): boolean {
+function zoneUnlocked(zone) {
     return player.level >= zone.minLevel;
 }
 
-export function pickEncounter(zone: Zone): string {
+function pickEncounter(zone) {
     const total = zone.enemies.reduce((sum, e) => sum + e.weight, 0);
     let roll = Math.random() * total;
     for (const entry of zone.enemies) {
@@ -265,7 +227,7 @@ export function pickEncounter(zone: Zone): string {
 }
 
 /** A battle-ready copy of a monster with New Game+ and (for the Dragon) level scaling applied. */
-export function scaledMonster(def: MonsterDef): MonsterDef {
+function scaledMonster(def) {
     const ng = player.ngPlus || 0;
     let healthMult = Math.pow(NG_PLUS.health, ng);
     let attackMult = Math.pow(NG_PLUS.attack, ng);
@@ -286,8 +248,8 @@ export function scaledMonster(def: MonsterDef): MonsterDef {
     };
 }
 
-export function rollDrops(monster: MonsterDef): string[] {
-    const dropped: string[] = [];
+function rollDrops(monster) {
+    const dropped = [];
     (monster.drops || []).forEach(drop => {
         if (Math.random() < drop.chance) {
             addToBag(drop.id);
@@ -300,15 +262,15 @@ export function rollDrops(monster: MonsterDef): string[] {
 // ---- Vital changes ----
 
 /** cause: undefined | "fire" | "poison" | "silent" (no effects, e.g. loading a save). */
-export function changeHealth(delta: number, cause?: DamageCause): number {
+function changeHealth(delta, cause) {
     const before = player.health;
     player.health = Math.max(0, Math.min(player.maxHealth, player.health + delta));
     const applied = player.health - before;
-    if (applied !== 0 && healthListener) healthListener(applied, cause);
+    if (applied !== 0 && typeof onHealthChanged === "function") onHealthChanged(applied, cause);
     return player.health;
 }
 
-export function changeGold(delta: number): number {
+function changeGold(delta) {
     player.gold = Math.max(0, player.gold + delta);
     return player.gold;
 }

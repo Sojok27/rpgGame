@@ -1,33 +1,26 @@
 // Visual effects: screen shake, flashes, floating numbers, sprite animations and
 // full-screen overlays. All effects are additive and never change game state.
 
-import { sfx } from "./audio";
-import { onHealthChanged, player } from "./state";
-import type { DamageCause } from "./types";
-
-type SpriteTarget = "boss" | "add" | "player" | "gold";
-type FloatKind = "dmg" | "crit" | "heal" | "miss" | "gold" | "fire" | "poison";
-
-export const fx = (() => {
+const fx = (() => {
     const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const flashEl = document.querySelector<HTMLElement>("#flash");
-    const overlayEl = document.querySelector<HTMLElement>("#overlay");
-    const gameEl = document.querySelector<HTMLElement>("#game");
+    const flashEl = document.querySelector("#flash");
+    const overlayEl = document.querySelector("#overlay");
+    const gameEl = document.querySelector("#game");
 
-    function restartAnimation(element: Element | null, className: string, duration?: number): void {
+    function restartAnimation(element, className, duration) {
         if (!element) return;
         element.classList.remove(className);
-        void (element as HTMLElement).offsetWidth;   // forces a reflow so the animation can replay
+        void element.offsetWidth;   // forces a reflow so the animation can replay
         element.classList.add(className);
         if (duration) setTimeout(() => element.classList.remove(className), duration);
     }
 
-    function shake(strength: "light" | "heavy" = "light"): void {
+    function shake(strength = "light") {
         if (reduceMotion) return;
         restartAnimation(gameEl, `shake-${strength}`, 450);
     }
 
-    function flash(kind: "red" | "fire" | "poison" | "white" | "gold"): void {
+    function flash(kind) {
         if (reduceMotion || !flashEl) return;
         flashEl.className = "";
         void flashEl.offsetWidth;
@@ -35,7 +28,7 @@ export const fx = (() => {
     }
 
     /** Floats a number or word over an anchor element. kind: dmg | crit | heal | miss | gold | fire | poison */
-    function float(text: string, kind: FloatKind, anchor: Element | null | undefined): void {
+    function float(text, kind, anchor) {
         if (!anchor) return;
         const span = document.createElement("span");
         span.className = "float " + kind;
@@ -46,45 +39,45 @@ export const fx = (() => {
         setTimeout(() => span.remove(), 1500);
     }
 
-    const sprites: Record<SpriteTarget, () => HTMLElement | null> = {
+    const sprites = {
         boss: () => document.querySelector("#spriteWrap"),
         add: () => document.querySelector("#addWrap"),
-        player: () => document.querySelector<HTMLElement>("#hud .stat-card"),
-        gold: () => document.querySelectorAll<HTMLElement>("#hud .stat-card")[2] ?? null
+        player: () => document.querySelector("#hud .stat-card"),
+        gold: () => document.querySelectorAll("#hud .stat-card")[2]
     };
 
-    function gold(delta: number): void {
+    function gold(delta) {
         if (!delta) return;
         float((delta > 0 ? "+" : "") + delta + " gold", delta > 0 ? "gold" : "dmg", sprites.gold());
     }
 
-    function spriteHit(target: SpriteTarget = "boss", crit = false): void {
+    function spriteHit(target = "boss", crit = false) {
         const wrap = sprites[target]();
         if (!wrap) return;
         restartAnimation(wrap, "hit", 450);
         if (!reduceMotion) restartAnimation(wrap.querySelector(".slash"), crit ? "slash-crit" : "slash-go", 400);
     }
 
-    function spriteMiss(target: SpriteTarget = "boss"): void {
+    function spriteMiss(target = "boss") {
         const wrap = sprites[target]();
         if (!wrap) return;
         restartAnimation(wrap, "dodge", 400);
     }
 
-    function spriteAttack(target: SpriteTarget = "boss"): void {
+    function spriteAttack(target = "boss") {
         if (reduceMotion) return;
         const wrap = sprites[target]();
         if (wrap) restartAnimation(wrap, "lunge", 500);
     }
 
-    function spriteHeal(target: SpriteTarget = "boss"): void {
+    function spriteHeal(target = "boss") {
         const wrap = sprites[target]();
         if (wrap) restartAnimation(wrap, "glow-heal", 700);
     }
 
     const DEATH_MS = 950;
 
-    function spriteDeath(target: SpriteTarget = "boss"): void {
+    function spriteDeath(target = "boss") {
         const wrap = sprites[target]();
         if (!wrap) return;
         wrap.classList.remove("airborne", "enraged", "charging", "targeted");
@@ -95,7 +88,7 @@ export const fx = (() => {
         }
     }
 
-    function spriteEnter(): void {
+    function spriteEnter() {
         const wrap = sprites.boss();
         if (!wrap) return;
         wrap.classList.remove("dead", "airborne", "enraged", "charging", "targeted");
@@ -104,12 +97,12 @@ export const fx = (() => {
         restartAnimation(wrap, "enter", 700);
     }
 
-    function spriteState(state: "airborne" | "enraged" | "charging", on: boolean): void {
+    function spriteState(state, on) {
         const wrap = sprites.boss();
         if (wrap) wrap.classList.toggle(state, Boolean(on));
     }
 
-    function playerHurt(amount: number, cause: DamageCause): void {
+    function playerHurt(amount, cause) {
         const card = sprites.player();
         float("-" + amount, cause === "fire" ? "fire" : cause === "poison" ? "poison" : "dmg", card);
         restartAnimation(card, "hurt", 500);
@@ -117,21 +110,21 @@ export const fx = (() => {
         shake(amount >= player.maxHealth * 0.25 ? "heavy" : "light");
     }
 
-    function playerHealed(amount: number): void {
+    function playerHealed(amount) {
         const card = sprites.player();
         float("+" + amount, "heal", card);
         restartAnimation(card, "healed", 600);
     }
 
-    function levelUp(): void {
+    function levelUp() {
         const hud = document.querySelector("#hud");
         restartAnimation(hud, "levelup", 1200);
         flash("gold");
     }
 
     /** Full-screen illustrated overlay; resolves after `hold` ms when it has faded back out. */
-    function overlay(image: string, title: string, subtitle: string, kind: "death" | "victory", hold = 2600): Promise<void> {
-        return new Promise<void>(resolve => {
+    function overlay(image, title, subtitle, kind, hold = 2600) {
+        return new Promise(resolve => {
             if (!overlayEl) return resolve();
             overlayEl.innerHTML = `<img src="${image}" alt=""><div class="overlay-text"><h2>${title}</h2><p>${subtitle}</p></div>`;
             overlayEl.className = "overlay show " + kind;
@@ -145,8 +138,9 @@ export const fx = (() => {
     return { shake, flash, float, gold, spriteHit, spriteMiss, spriteAttack, spriteHeal, spriteDeath, spriteEnter, spriteState, playerHurt, playerHealed, levelUp, overlay, sprites, DEATH_MS };
 })();
 
-// React whenever the player's health actually moves.
-onHealthChanged((delta, cause) => {
+// Called by state.changeHealth whenever the player's health actually moves.
+function onHealthChanged(delta, cause) {
+    if (!player) return;
     if (delta < 0) {
         fx.playerHurt(-delta, cause);
         sfx.play(cause === "fire" ? "fire" : cause === "poison" ? "poison" : "hurt");
@@ -154,4 +148,4 @@ onHealthChanged((delta, cause) => {
         fx.playerHealed(delta);
         sfx.play("heal");
     }
-});
+}

@@ -1,38 +1,23 @@
 // Screens outside of combat and game bootstrap.
 
-import "./style.css";
-import { MONSTERS, NG_PLUS, SLOT_TYPES, TIER_UNLOCK_LEVEL, ZONES, innPrice } from "./data";
-import { sfx } from "./audio";
-import { fx } from "./fx";
-import {
-    addGear, addToBag, bagEntries, changeGold, changeHealth, deleteSave, equipItem, equipped, hasSave, itemDef,
-    loadGame, newPlayer, ownsGear, pickEncounter, player, playerAttack, playerCritChance, playerDefense,
-    playerDodgeChance, removeGear, saveGame, sellValue, setBattle, storeStock, storeTierUnlocked, takeFromBag,
-    unequipItem, zoneUnlocked
-} from "./state";
-import { clearLog, hideInventory, itemStatText, render, setActions, setText, showListPanel, showPanelHtml, summaryHtml } from "./ui";
-import { lose, startBattle } from "./combat";
-import type { Action, ItemType, ListRow, ListTag } from "./types";
-
-type BackFn = () => void;
-
-function runSummary(): [string, string][] {
+function runSummary() {
     return [
         ["Level", String(player.level)],
         ["Kills", String(player.kills)],
         ["Bosses slain", String(Object.keys(player.bossesDefeated).length)],
         ["Gold", String(player.gold)],
         ["Deaths", String(player.deaths)],
-        ...(player.ngPlus ? [["New Game+", String(player.ngPlus)] as [string, string]] : [])
+        ...(player.ngPlus ? [["New Game+", String(player.ngPlus)]] : [])
     ];
 }
 
 // ---- Title ----
 
-export function titleScreen(): void {
-    setBattle(null);
+function titleScreen() {
+    battle = null;
     clearLog();
     const saved = hasSave();
+    if (!player) newPlayer();
     render();
     setText("A dragon sleeps under the mountain, and the town below has stopped pretending it will stay asleep.");
     showPanelHtml(`<div class="title-card">
@@ -42,12 +27,12 @@ export function titleScreen(): void {
         <p class="controls">Click an action or press its number key (1-9). Progress autosaves whenever you are safely out of combat.</p>
     </div>`);
     setActions([
-        ...(saved ? [{ label: "Continue", hint: "Resume your last autosave", onClick: continueGame } as Action] : []),
+        ...(saved ? [{ label: "Continue", hint: "Resume your last autosave", onClick: continueGame }] : []),
         { label: saved ? "New Game" : "Begin", hint: saved ? "Overwrites your save" : "Start your journey", onClick: startNewGame, kind: saved ? "danger" : "" }
     ]);
 }
 
-function continueGame(): void {
+function continueGame() {
     if (!loadGame()) {
         startNewGame();
         setText("Your save could not be read, so a new journey begins.");
@@ -57,7 +42,7 @@ function continueGame(): void {
     setText(`Welcome back. Level ${player.level}, ${player.gold} gold${player.ngPlus ? `, New Game+${player.ngPlus}` : ""}. The town is as you left it.`);
 }
 
-function startNewGame(): void {
+function startNewGame() {
     deleteSave();
     newPlayer();
     town();
@@ -65,8 +50,8 @@ function startNewGame(): void {
 
 // ---- Town ----
 
-export function town(): void {
-    setBattle(null);
+function town() {
+    battle = null;
     clearLog();
     hideInventory();
     render();
@@ -81,7 +66,7 @@ export function town(): void {
     ]);
 }
 
-function restAtInn(): void {
+function restAtInn() {
     const price = innPrice(player.level);
     if (player.health >= player.maxHealth) return;
     if (player.gold < price) {
@@ -98,7 +83,7 @@ function restAtInn(): void {
 
 // ---- Store ----
 
-function goStore(): void {
+function goStore() {
     hideInventory();
     setText("The market is busy. A blacksmith hammers at an anvil, a hooded trader fiddles with trinkets, and the apothecary's shelves glow with potions.");
     setActions([
@@ -109,20 +94,18 @@ function goStore(): void {
     ]);
 }
 
-type ShopId = "blacksmith" | "trinkets" | "apothecary";
-
-const SHOPS: Record<ShopId, { title: string; types: ItemType[]; text: string }> = {
+const SHOPS = {
     blacksmith: { title: "Blacksmith", types: ["weapon", "armor"], text: "The blacksmith wipes soot from his brow. \"Steel for every purse, if the purse is heavy enough.\"" },
     trinkets: { title: "Trinket Trader", types: ["accessory"], text: "\"Charms, rings, boots that remember how to run. One at a time, though. Magic quarrels.\"" },
     apothecary: { title: "Apothecary", types: ["consumable"], text: "Bottles clink as the apothecary turns. \"Drink before you bleed out, not after.\"" }
 };
 
-function shopScreen(shopId: ShopId): void {
+function shopScreen(shopId) {
     const shop = SHOPS[shopId];
     setText(shop.text);
     const sections = shop.types.map(type => ({
         title: type === "consumable" ? "Potions & Supplies" : type.charAt(0).toUpperCase() + type.slice(1) + "s",
-        rows: storeStock(type).map((item): ListRow => ({
+        rows: storeStock(type).map(item => ({
             title: item.name,
             tags: [
                 { text: `${item.price} gold`, kind: "price" },
@@ -148,14 +131,14 @@ function shopScreen(shopId: ShopId): void {
     ]);
 }
 
-function buyItem(id: string, shopId: ShopId): void {
+function buyItem(id, shopId) {
     const def = itemDef(id);
     if (!storeTierUnlocked(def.tier) || player.gold < def.price) return;
     if (def.type !== "consumable" && ownsGear(id)) return;
     changeGold(-def.price);
     fx.gold(-def.price);
     sfx.play(def.type === "consumable" ? "coin" : "equip");
-    let message: string;
+    let message;
     if (def.type === "consumable") {
         addToBag(id);
         message = `You buy a ${def.name}. You now carry ${player.bag[id]}.`;
@@ -177,21 +160,22 @@ function buyItem(id: string, shopId: ShopId): void {
 
 // ---- Inventory ----
 
-function inventoryScreen(back: BackFn = town): void {
-    const slotRows = SLOT_TYPES.map((slot): ListRow => {
+function inventoryScreen(back = town) {
+    // Guard against being wired directly as a click handler, which would pass the event as `back`.
+    if (typeof back !== "function") back = town;
+    const slotRows = SLOT_TYPES.map(slot => {
         const item = equipped(slot);
-        const tags: ListTag[] = item && item.durability !== null && item.durability !== Infinity ? [{ text: `${item.durability} uses left` }] : [];
         return {
             title: `${slot.charAt(0).toUpperCase() + slot.slice(1)}: ${item ? item.name : "none"}`,
             desc: item ? [itemStatText(item), item.desc].filter(Boolean).join(" — ") : "Nothing equipped.",
-            tags,
+            tags: item && item.durability !== null && item.durability !== Infinity ? [{ text: `${item.durability} uses left` }] : [],
             buttons: item && item.price > 0 ? [{ label: "Unequip", disabled: false, onClick: () => { unequipItem(slot); render(); inventoryScreen(back); } }] : []
         };
     });
 
     const gearRows = player.gear
         .filter(piece => !SLOT_TYPES.some(slot => player.equipment[slot] === piece.uid))
-        .map((piece): ListRow => {
+        .map(piece => {
             const def = itemDef(piece.id);
             return {
                 title: def.name,
@@ -204,12 +188,12 @@ function inventoryScreen(back: BackFn = town): void {
             };
         });
 
-    const bagRows = bagEntries().map((item): ListRow => ({
+    const bagRows = bagEntries().map(item => ({
         title: item.name,
         tags: [{ text: `x${item.qty}` }],
         desc: item.desc,
         buttons: [
-            { label: "Use", disabled: Boolean(item.combatOnly) || Boolean(item.heal && player.health >= player.maxHealth), onClick: () => useConsumableOutOfCombat(item.id, back) },
+            { label: "Use", disabled: Boolean(item.combatOnly) || (item.heal && player.health >= player.maxHealth), onClick: () => useConsumableOutOfCombat(item.id, back) },
             { label: `Sell (+${sellValue(item.id)})`, kind: "sell", onClick: () => sellConsumable(item.id, back) }
         ]
     }));
@@ -223,7 +207,7 @@ function inventoryScreen(back: BackFn = town): void {
     setActions([{ label: "Back", onClick: back, kind: "neutral" }]);
 }
 
-function sellGear(uid: number, back: BackFn): void {
+function sellGear(uid, back) {
     const piece = removeGear(uid);
     if (!piece) return;
     const value = sellValue(piece.id);
@@ -235,7 +219,7 @@ function sellGear(uid: number, back: BackFn): void {
     setText(`You sell the ${itemDef(piece.id).name} for ${value} gold.`);
 }
 
-function sellConsumable(id: string, back: BackFn): void {
+function sellConsumable(id, back) {
     if (!takeFromBag(id)) return;
     const value = sellValue(id);
     changeGold(value);
@@ -246,7 +230,7 @@ function sellConsumable(id: string, back: BackFn): void {
     setText(`You sell a ${itemDef(id).name} for ${value} gold.`);
 }
 
-function useConsumableOutOfCombat(id: string, back: BackFn): void {
+function useConsumableOutOfCombat(id, back) {
     const def = itemDef(id);
     if (def.combatOnly || !takeFromBag(id)) return;
     let message = `You use a ${def.name}.`;
@@ -264,13 +248,13 @@ function useConsumableOutOfCombat(id: string, back: BackFn): void {
 
 // ---- World ----
 
-function worldMap(): void {
+function worldMap() {
     hideInventory();
     clearLog();
     setText("The road forks at the edge of town. Each path leads somewhere worse than the last.");
     showListPanel([{
         title: "Destinations",
-        rows: ZONES.map((zone): ListRow => {
+        rows: ZONES.map(zone => {
             const boss = MONSTERS[zone.boss];
             const unlocked = zoneUnlocked(zone);
             return {
@@ -288,10 +272,10 @@ function worldMap(): void {
     setActions([{ label: "Back to Town Square", onClick: town, kind: "neutral" }]);
 }
 
-export function zoneScreen(zoneId: string): void {
+function zoneScreen(zoneId) {
     const zone = ZONES.find(z => z.id === zoneId);
     if (!zone || !zoneUnlocked(zone)) return worldMap();
-    setBattle(null);
+    battle = null;
     hideInventory();
     render();
     saveGame();
@@ -313,7 +297,7 @@ export function zoneScreen(zoneId: string): void {
     ]);
 }
 
-export function easterEgg(): void {
+function easterEgg() {
     setText("You find a secret hideout. Pick a number. Ten numbers between 0 and 9 will be drawn; if yours is among them you win 100 gold, otherwise you lose 30 health.");
     setActions([
         { label: "Pick 3", onClick: () => pickNumber(3) },
@@ -322,7 +306,7 @@ export function easterEgg(): void {
     ]);
 }
 
-function pickNumber(choice: number): void {
+function pickNumber(choice) {
     const drawn = Array.from({ length: 10 }, () => Math.floor(Math.random() * 10));
     let message = `You picked ${choice}. The draw: ${drawn.join(", ")}. `;
     if (drawn.includes(choice)) {
@@ -345,7 +329,7 @@ function pickNumber(choice: number): void {
 
 // ---- Victory / New Game+ ----
 
-export function victoryScreen(): void {
+function victoryScreen() {
     const ng = player.ngPlus;
     saveGame();
     setText(`The Dragon is dead. ${ng > 0 ? `That was New Game+${ng}. ` : ""}The town will sing about this for a hundred years.`);
@@ -353,11 +337,11 @@ export function victoryScreen(): void {
     setActions([
         { label: `Start New Game+${ng + 1}`, hint: "Keep your level, gear and gold. Enemies hit harder and drop more.", onClick: startNewGamePlus, kind: "danger" },
         { label: "Keep exploring", hint: "Wander the world as a legend", onClick: town },
-        { label: "Start Fresh", hint: "Reset everything", onClick: startNewGame, kind: "neutral" }
+        { label: "Start Fresh", hint: "Reset everything", onClick: restart, kind: "neutral" }
     ]);
 }
 
-function startNewGamePlus(): void {
+function startNewGamePlus() {
     player.ngPlus++;
     player.bossesDefeated = {};
     player.health = player.maxHealth;
@@ -367,18 +351,18 @@ function startNewGamePlus(): void {
 
 // ---- Death ----
 
-export function deathScreen(): void {
+function deathScreen() {
     const summary = runSummary();
     const canReload = hasSave();
     setText('You died so uhm... "Game Over". ' + (canReload ? "Your last autosave is waiting in town." : ""));
     showPanelHtml(summaryHtml(summary));
     setActions([
-        ...(canReload ? [{ label: "Return to last save", hint: "Back to town; you lose anything gained since", onClick: reloadAfterDeath, kind: "danger" } as Action] : []),
+        ...(canReload ? [{ label: "Return to last save", hint: "Back to town; you lose anything gained since", onClick: reloadAfterDeath, kind: "danger" }] : []),
         { label: "Start Over", hint: "A fresh hero, a fresh save", onClick: startNewGame, kind: canReload ? "neutral" : "danger" }
     ]);
 }
 
-function reloadAfterDeath(): void {
+function reloadAfterDeath() {
     const deaths = player.deaths;
     if (!loadGame()) return startNewGame();
     player.deaths = Math.max(player.deaths, deaths);
@@ -387,6 +371,8 @@ function reloadAfterDeath(): void {
     setText(`You wake in the inn with a pounding head and half your health. Death count: ${player.deaths}.`);
 }
 
-// ---- Boot ----
+function restart() {
+    startNewGame();
+}
 
 titleScreen();

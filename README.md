@@ -1,29 +1,20 @@
 # Dragon's Reckoning
 
-A browser text RPG built with TypeScript and [Vite](https://vite.dev). No framework; the game renders straight to the DOM.
+A browser text RPG built with plain HTML, CSS and JavaScript. No build step, no dependencies.
 
 Arm yourself at the market, fight through five zones, and climb to the Dragon's Lair for a three-phase final boss that changes tactics as it bleeds.
 
 ## Run it
 
-Requires Node.js 20.19+ (or 22.12+).
+Open `index.html` directly in a browser, or serve the folder so autosave works consistently across browsers:
 
 ```bash
-npm install
-npm run dev
+python3 -m http.server 47311
+# or
+npx serve .
 ```
 
-The dev server starts at `http://127.0.0.1:47311` with hot module reloading.
-
-Other scripts:
-
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Type-checks with `tsc`, then bundles to `dist/` |
-| `npm run preview` | Serves the production bundle at `http://127.0.0.1:47312` |
-| `npx tsc --noEmit` | Type-check only |
-
-Ports are set in `vite.config.ts`.
+Then visit `http://localhost:47311`.
 
 ## How to play
 
@@ -42,7 +33,7 @@ Ports are set in `vite.config.ts`.
 - Sound effects are synthesized live with the Web Audio API, so there are no audio files to load. Toggle with the Sound button or the `M` key; the choice is remembered.
 - Respects `prefers-reduced-motion`.
 
-To swap in your own monster art, drop a square image at `public/img/monsters/<monster id>.jpg` (ids are the keys of `MONSTERS` in `src/data.ts`). To replace a sound, edit its recipe in `src/audio.ts`.
+To swap in your own monster art, drop a square image at `img/monsters/<monster id>.jpg` (ids are the keys of `MONSTERS` in `js/data.js`). To replace a sound, edit its recipe in `js/audio.js`.
 
 ## Combat
 
@@ -67,22 +58,17 @@ The Dragon scales with your level above 15 and cannot be fled. Beating it unlock
 ## Project layout
 
 ```
-index.html              page structure; loads src/main.ts as a module
-vite.config.ts          dev/preview server ports
-tsconfig.json           strict TypeScript settings (noEmit; Vite does the bundling)
-public/img/hero.jpg     background artwork
-public/img/monsters/    one portrait per enemy, named by monster id
-public/img/death.jpg    game-over illustration
-public/img/victory.jpg  victory illustration
-src/main.ts             entry point and screens: title, town, market, inventory, map, victory, death
-src/types.ts            shared interfaces (items, monsters, player, battle, UI actions)
-src/data.ts             items, enemies, zones, boss tuning
-src/state.ts            player state, inventory, derived stats, save/load
-src/audio.ts            Web Audio sound-effect synthesizer and mute toggle
-src/ui.ts               rendering (HUD, actions, panels, log, keyboard)
-src/fx.ts               screen shake, flashes, floating numbers, sprite and overlay animations
-src/combat.ts           turn loop, statuses, enemy traits, Dragon AI
-src/style.css           theme, responsive layout, animations
+index.html        page structure
+css/style.css     theme, responsive layout, animations
+img/hero.jpg      background artwork
+img/monsters/     one portrait per enemy, named by monster id
+img/death.jpg     game-over illustration
+img/victory.jpg   victory illustration
+js/data.js        items, enemies, zones, boss tuning
+js/state.js       player state, inventory, derived stats, save/load
+js/audio.js       Web Audio sound-effect synthesizer and mute toggle
+js/ui.js          rendering (HUD, actions, panels, log, keyboard)
+js/fx.js          screen shake, flashes, floating numbers, sprite and overlay animations
+js/combat.js      turn loop, statuses, enemy traits, Dragon AI
+js/main.js        screens: title, town, market, inventory, map, victory, death
 ```
-
-Files in `public/` are served as-is at the site root, so the game references them with absolute paths like `/img/monsters/slime.jpg`.
