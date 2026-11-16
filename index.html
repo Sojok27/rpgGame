@@ -1,44 +1,89 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>Dungeons and Dragons</title>
-    <link rel="stylesheet" href="rpg.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragon's Reckoning</title>
 </head>
 
 <body>
-    <div id="structure">
-        <h1>Welcome to Dungeons and Dragons</h1>
-        <div id="game">
-            <div id="playerStat">
-                <div class="overshadow">
-                    <img src="rpg.jpg"><span id="stat">Xp: <i id="xpText">0</i></span>
+    <div id="app">
+        <header id="topbar">
+            <h1>Dragon's Reckoning</h1>
+            <p class="tagline">Every choice you make determines your very future.</p>
+            <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">Sound on</button>
+        </header>
+
+        <section id="hud" aria-label="Player stats">
+            <div class="stat-card">
+                <span class="stat-label">Health</span>
+                <div class="bar"><div id="hpBar" class="bar-fill hp"></div></div>
+                <span class="stat-value" id="hpText">100 / 100</span>
+                <div class="status-tags" id="playerStatuses"></div>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Level</span>
+                <div class="bar"><div id="xpBar" class="bar-fill xp"></div></div>
+                <span class="stat-value" id="xpText">0</span>
+            </div>
+            <div class="stat-card small">
+                <span class="stat-label">Gold</span>
+                <span class="stat-value gold" id="goldText">150</span>
+            </div>
+            <div class="stat-card small">
+                <span class="stat-label">Attack / Defense</span>
+                <span class="stat-value" id="statsText">0 / 0</span>
+            </div>
+            <div class="stat-card gear-card">
+                <span class="stat-label">Equipped</span>
+                <div class="gear-row"><span class="gear-slot">Weapon</span><span id="gearWeapon"></span></div>
+                <div class="gear-row"><span class="gear-slot">Armor</span><span id="gearArmor"></span></div>
+                <div class="gear-row"><span class="gear-slot">Accessory</span><span id="gearAccessory"></span></div>
+            </div>
+        </section>
+
+        <main id="game">
+            <section id="scene">
+                <div id="monsterPanel" class="monster-panel hidden">
+                    <div id="spriteWrap" class="sprite-wrap">
+                        <img id="monsterSprite" class="sprite" alt="">
+                        <div class="slash"></div>
+                    </div>
+                    <div class="monster-body">
+                        <div class="monster-head">
+                            <span class="monster-name" id="monsterName"></span>
+                            <span class="monster-level" id="monsterLevel"></span>
+                        </div>
+                        <div class="bar"><div id="monsterHpBar" class="bar-fill enemy"></div></div>
+                        <div class="monster-foot">
+                            <span class="stat-value" id="monsterHpText"></span>
+                            <span class="monster-traits" id="monsterTraits"></span>
+                        </div>
+                        <div id="addWrap" class="add-wrap hidden">
+                            <img id="addSprite" class="sprite small" alt="">
+                            <div class="slash"></div>
+                            <div class="add-body">
+                                <span class="add-name" id="addName"></span>
+                                <div class="bar mini"><div id="addHpBar" class="bar-fill enemy"></div></div>
+                                <span class="add-hp" id="addHpText"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="overshadow">
-                    <img src="rpg.jpg"><span id="stat">Health: <i id="healthText">100</i></span>
-                </div>
-                <div class="overshadow">
-                    <img src="rpg.jpg"><span id="stat">Gold: <i id="goldText">150</i></span>
-                </div>
-            </div>
-            <div id="options">
-                <div class="button">
-                <button id="button1">Go to Store</button>
-                <button id="button2">Go to Cave</button>
-                <button id="button3">Fight Dragon</button>
-            </div>
-            </div>
-            <div id="monsterStats">
-                <span class="stat">Monster Name: <strong><span id="monsterName"></span></strong></span><br>
-                <span class="stat">Health: <strong><span id="monsterHealth"></span></strong></span>
-            </div>
-        </div>
-        <div class = "container">
-        <div id="text">Welcome to dungeons and dragons where all choices you make determine your very future.
-        </div>
-        </div>
+                <div id="text" class="narrative"></div>
+                <div id="inventory" class="inventory hidden"></div>
+                <div id="log" class="log" aria-live="polite"></div>
+            </section>
+
+            <aside id="actions" aria-label="Actions"></aside>
+        </main>
     </div>
+
+    <div id="flash" aria-hidden="true"></div>
+    <div id="overlay" class="overlay" aria-live="assertive"></div>
+
+    <script type="module" src="/src/main.ts"></script>
 </body>
-<script src="rpg.js"></script>
 
 </html>
