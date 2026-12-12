@@ -5,6 +5,13 @@
   "description": "A browser RPG in plain HTML, CSS and JavaScript. No build step.",
   "scripts": {
     "start": "npx serve .",
-    "test": "node test/smoke.js"
+    "test": "node test/smoke.js",
+    "build:www": "node scripts/build-www.js",
+    "android:sync": "node scripts/build-www.js && npx cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/core": "^8.6.2"
   }
 }

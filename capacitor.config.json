@@ -1,0 +1,8 @@
+{
+  "appId": "com.dragonsreckoning.app",
+  "appName": "Dragon's Reckoning",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b0810"
+  }
+}

@@ -24,6 +24,25 @@ npm test
 
 This needs only Node. It loads the game scripts in page order against a stub page, checks that nothing is missing or duplicated, plays several hundred fights with a bot, and walks through the shops, inventory, perks, bounties, exploration events, New Game+ content and the save system.
 
+## Android app
+
+The game is wrapped as an Android app with [Capacitor](https://capacitorjs.com), which runs the same HTML, CSS and JavaScript inside a WebView. The Android project lives in `android/`.
+
+You need Android Studio, which provides Java and the Android SDK. The project needs SDK Platform 36 and Build-Tools 35. Then build a debug APK:
+
+```bash
+npm install
+npm run android:sync          # copies the game into www/ and into the Android project
+cd android
+# Point Gradle at Android Studio's Java (PowerShell: $env:JAVA_HOME = "...")
+export JAVA_HOME="C:/Program Files/Android/Android Studio/jbr"
+./gradlew assembleDebug
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Copy it to your phone and open it to install; Android will ask you to allow installing apps from that source. Run `npm run android:sync` again after any change to the game before rebuilding.
+
+The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is version 25, which older Gradle versions cannot run on.
+
 ## How to play
 
 - Click an action or press its number key (1-9). `M` toggles sound effects, `N` toggles music.
