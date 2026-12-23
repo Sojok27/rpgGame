@@ -1456,3 +1456,229 @@ body {
     from { opacity: 0; transform: translateX(30px); }
     to { opacity: 1; transform: none; }
 }
+
+/* ---- Battle stage with animated sprites (overrides the older portrait layout above) ---- */
+
+/* --px is the size of one sprite pixel. */
+.stage {
+    --px: 2.5;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+}
+
+.arena {
+    position: relative;
+    height: 330px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 9% 34px;
+    overflow: hidden;
+}
+
+.arena-back {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max(100%, 1320px);
+    transform: translateX(-50%);
+    image-rendering: pixelated;
+    filter: brightness(0.75);
+}
+
+.arena::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 75%, transparent 35%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+.foes {
+    display: flex;
+    align-items: flex-end;
+}
+
+.arena .sprite-wrap,
+.arena .sprite-wrap.dead,
+.arena .sprite-wrap.enraged,
+.arena .sprite-wrap.airborne,
+.arena .sprite-wrap.targeted {
+    display: block;
+    width: calc(var(--px) * 64px);
+    height: calc(var(--px) * 64px);
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    z-index: 1;
+}
+
+.arena .sprite-wrap.dead {
+    animation: none;
+}
+
+.arena #spriteWrap {
+    margin-right: calc(var(--px) * 12px);
+}
+
+/* A soft shadow under each fighter's feet */
+.arena .sprite-wrap::before {
+    content: "";
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    bottom: -4px;
+    height: 16px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+/* The canvas can be wider than its box, so it hangs from a zero-width point in the middle. */
+.anchor {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.arena .sprite-wrap .sprite {
+    flex: none;
+    object-fit: fill;
+    image-rendering: pixelated;
+    animation: none;
+}
+
+.arena .sprite-wrap.hit .sprite,
+.arena .sprite-wrap.hurt .sprite { animation: sprite-hit 0.45s ease-out; }
+.arena .sprite-wrap.dodge .sprite { animation: sprite-dodge 0.4s ease-out; }
+.arena .sprite-wrap.enter .sprite { animation: sprite-enter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.arena .sprite-wrap.airborne .sprite { animation: hover 1.8s ease-in-out infinite alternate; }
+.arena .sprite-wrap.charging .sprite { animation: charge-sprite 0.45s ease-in-out infinite alternate; }
+.arena .sprite-wrap.lunge .sprite { animation: step-left 0.55s ease-in-out; }
+.arena .sprite-wrap.strike .sprite { animation: step-right 0.45s ease-in-out; }
+.arena .sprite-wrap.dead .sprite { animation: battler-fade 0.95s ease-in forwards; }
+
+@keyframes step-left {
+    35%, 60% { transform: translateX(-60px); }
+}
+
+@keyframes step-right {
+    35%, 60% { transform: translateX(60px); }
+}
+
+@keyframes battler-fade {
+    0%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.arena .sprite-wrap.targeted .anchor { filter: drop-shadow(0 0 5px var(--gold)); }
+.arena .sprite-wrap.elite .anchor { filter: drop-shadow(0 0 6px #ff9628); }
+.arena .sprite-wrap.enraged .anchor { filter: drop-shadow(0 0 8px #ff3c28); }
+.arena .sprite-wrap.healed .anchor,
+.arena .sprite-wrap.glow-heal .anchor { filter: drop-shadow(0 0 8px var(--hp)); }
+
+.arena .slash {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+}
+
+.arena .add-wrap {
+    z-index: 2;
+    width: calc(var(--px) * 44px);
+}
+
+.arena .add-body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--px) * 62px);
+    text-align: center;
+    text-shadow: 0 1px 3px #000;
+}
+
+.stage-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.6fr);
+    gap: 10px;
+    padding: 10px;
+}
+
+.stage-cards .fighter,
+.stage-cards .monster-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin: 0;
+    padding: 10px 12px;
+}
+
+@media (max-width: 820px) {
+    .stage { --px: 1.8; }
+    .arena { height: 240px; padding: 0 6% 24px; }
+}
+
+@media (max-width: 600px) {
+    .stage { --px: 1.35; padding: 0; }
+    .arena { height: 185px; padding: 0 3% 16px; }
+    .arena-back { width: max(100%, 860px); }
+    .stage-cards { grid-template-columns: 1fr; gap: 6px; padding: 6px; }
+    .stage-cards .fighter { order: 0; }
+    .stage-cards .fighter,
+    .stage-cards .monster-panel { gap: 4px; padding: 7px 10px; }
+
+    @keyframes step-left { 35%, 60% { transform: translateX(-34px); } }
+    @keyframes step-right { 35%, 60% { transform: translateX(34px); } }
+}
+
+/* ---- Walkable map ---- */
+.world {
+    height: min(62vh, 560px);
+    margin-bottom: 14px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    background: #000;
+    touch-action: none;
+}
+
+.world canvas {
+    display: block;
+    image-rendering: pixelated;
+}
+
+body.exploring .narrative {
+    min-height: 0;
+}
+
+@media (max-width: 820px) {
+    .world { height: 46vh; }
+
+    body.exploring .gear-card,
+    body.exploring .tagline,
+    body.exploring .action-hint { display: none; }
+
+    body.exploring #topbar { margin-bottom: 8px; }
+    body.exploring #topbar h1 { font-size: 1.1rem; }
+
+    body.exploring #hud {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    body.exploring .stat-card { padding: 6px 8px; }
+    body.exploring .stat-card .stat-label { font-size: 0.6rem; letter-spacing: 0.04em; }
+    body.exploring .stat-card .stat-value { font-size: 0.72rem; }
+    body.exploring #scene { padding: 8px; }
+}
+

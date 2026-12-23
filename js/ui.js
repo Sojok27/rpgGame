@@ -28,10 +28,8 @@ const el = {
     monsterHpBar: document.querySelector("#monsterHpBar"),
     monsterHpText: document.querySelector("#monsterHpText"),
     monsterTraits: document.querySelector("#monsterTraits"),
-    monsterSprite: document.querySelector("#monsterSprite"),
     spriteWrap: document.querySelector("#spriteWrap"),
     addWrap: document.querySelector("#addWrap"),
-    addSprite: document.querySelector("#addSprite"),
     addName: document.querySelector("#addName"),
     addHpBar: document.querySelector("#addHpBar"),
     addHpText: document.querySelector("#addHpText"),
@@ -111,14 +109,16 @@ function renderMonster() {
     el.monsterHpGhost.style.width = el.monsterHpBar.style.width;
     el.monsterHpText.textContent = `${Math.max(0, battle.monsterHealth)} / ${battle.monster.health}`;
 
-    setSprite(el.monsterSprite, battle.monster.id, MONSTERS[battle.monster.id].name);
-    el.monsterSprite.alt = battle.monster.name;
+    battlers.arena(battle.zoneId || "cave");
+    battlers.show("player", "hero");
+    battlers.show("boss", battle.monster.id);
+    el.spriteWrap.classList.toggle("elite", battle.elite);
     el.spriteWrap.classList.toggle("targeted", Boolean(battle.add) && battle.target === "boss");
 
     if (battle.add) {
         el.addWrap.classList.remove("hidden");
         el.addWrap.classList.toggle("targeted", battle.target === "add");
-        setSprite(el.addSprite, battle.add.spriteId || "drake_whelp", battle.add.name);
+        battlers.show("add", battle.add.spriteId || "drake_whelp");
         el.addName.textContent = battle.add.name;
         el.addHpBar.style.width = pct(battle.add.health, battle.add.maxHealth) + "%";
         el.addHpText.textContent = `${Math.max(0, battle.add.health)} / ${battle.add.maxHealth}`;
@@ -134,32 +134,6 @@ function renderMonster() {
     if ((battle.monster.defense || 0) >= 8) tags.push(`<span class="inv-tag">Armored</span>`);
     Object.keys(battle.monster.traits || {}).forEach(t => tags.push(`<span class="inv-tag">${TRAIT_LABELS[t] || t}</span>`));
     el.monsterTraits.innerHTML = tags.join("");
-}
-
-function monsterImage(id) {
-    return `img/monsters/${id}.jpg`;
-}
-
-/** Generated portrait used when a monster has no image file: its initial on a colour derived from its name. */
-function placeholderImage(name, id) {
-    let hash = 0;
-    for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
-    const glyph = MONSTER_GLYPHS[id];
-    const initial = glyph || escapeHtml((name.replace(/^the\s+/i, "").trim()[0] || "?").toUpperCase());
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">` +
-        `<defs><radialGradient id="g" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="hsl(${hash},55%,38%)"/><stop offset="1" stop-color="hsl(${hash},60%,8%)"/></radialGradient></defs>` +
-        `<rect width="150" height="150" fill="url(#g)"/>` +
-        `<text x="75" y="80" text-anchor="middle" dominant-baseline="middle" font-family="'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',Georgia,serif" font-size="${glyph ? 76 : 84}" font-weight="700" fill="hsl(${hash},70%,82%)" fill-opacity="0.9">${initial}</text></svg>`;
-    return "data:image/svg+xml," + encodeURIComponent(svg);
-}
-
-/** Points a sprite at a monster's portrait, falling back to a generated one if the file is missing. */
-function setSprite(img, id, name) {
-    img.alt = name;
-    if (img.dataset.monster === id) return;
-    img.dataset.monster = id;
-    img.onerror = () => { img.onerror = null; img.src = placeholderImage(name, id); };
-    img.src = monsterImage(id);
 }
 
 function render() {
@@ -225,6 +199,13 @@ function log(message, kind = "") {
  * actions: [{ label, hint?, onClick, kind?: "danger"|"neutral", disabled? }]
  */
 function setActions(actions) {
+    // A new list of actions means a new screen, so the walkable map steps aside.
+    if (typeof world !== "undefined") world.pause();
+    drawActions(actions);
+}
+
+/** Draws the buttons without leaving the map. Only world.js should call this directly. */
+function drawActions(actions) {
     el.actions.innerHTML = "";
     actions.forEach((action, index) => {
         const btn = document.createElement("button");

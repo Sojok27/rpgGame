@@ -21,6 +21,7 @@ function newPlayer() {
         quests: { active: [], board: [], done: 0 },          // bounties: {target, need, have, gold, xp}
         blessing: false,                                     // shrine blessing: next fight starts at full focus
         elitesKilled: 0,
+        eventsUsed: {},                                      // "map:event" -> kill count when it was used
         gear: [],                                            // owned equipment instances {uid, id, durability}
         bag: {},                                             // consumable id -> quantity
         equipment: { weapon: null, armor: null, accessory: null }   // slot -> uid
@@ -68,7 +69,7 @@ function deleteSave() {
 }
 
 function newPlayerShape() {
-    return { deaths: 0, ngPlus: 0, kills: 0, bossesDefeated: {}, bag: {}, perks: {}, achievements: {}, quests: { active: [], board: [], done: 0 }, blessing: false, elitesKilled: 0 };
+    return { deaths: 0, ngPlus: 0, kills: 0, bossesDefeated: {}, bag: {}, perks: {}, achievements: {}, quests: { active: [], board: [], done: 0 }, blessing: false, elitesKilled: 0, eventsUsed: {} };
 }
 
 /** Repairs a loaded save so that stale item ids or out-of-range numbers cannot crash the game. */
@@ -82,6 +83,8 @@ function sanitizePlayer(p) {
     p.deaths = int(p.deaths, 0);
     p.elitesKilled = int(p.elitesKilled, 0);
     p.blessing = Boolean(p.blessing);
+    p.eventsUsed = Object.fromEntries(Object.entries(p.eventsUsed && typeof p.eventsUsed === "object" ? p.eventsUsed : {})
+        .filter(([, kills]) => Number.isFinite(kills) && kills <= p.kills));
     // Perks: keep only known ones, and never more points than the hero's level allows.
     const perks = {};
     PERK_ORDER.forEach(id => { const n = int((p.perks || {})[id], 0); if (n > 0) perks[id] = n; });
@@ -505,6 +508,18 @@ function claimBounty(index) {
     return { bounty, levels: gainXp(bounty.xp) };
 }
 
+// ---- Events on walkable maps ----
+
+/** Chests, shrines and the like refill once the hero has won enough fights since using them. */
+function eventReady(key) {
+    const usedAt = player.eventsUsed[key];
+    return usedAt === undefined || player.kills - usedAt >= EVENT_REFILL_KILLS;
+}
+
+function markEventUsed(key) {
+    player.eventsUsed[key] = player.kills;
+}
+
 // ---- Achievements ----
 
 const ACHIEVEMENT_CHECKS = {
@@ -515,8 +530,8 @@ const ACHIEVEMENT_CHECKS = {
     overseer_slayer: ctx => ctx.killed === "mine_overseer",
     wyvern_slayer: ctx => ctx.killed === "wyvern",
     dragonslayer: ctx => ctx.killed === "dragon",
-    flawless: ctx => Boolean(ctx.killed) && player.health >= player.maxHealth,
-    close_call: ctx => Boolean(ctx.killed) && player.health > 0 && player.health <= player.maxHealth * 0.1,
+    flawless: ctx => Boolean(ctx.killed) && ctx.healthLeft >= 1,
+    close_call: ctx => Boolean(ctx.killed) && ctx.healthLeft > 0 && ctx.healthLeft <= 0.1,
     veteran: () => player.level >= 10,
     legend: () => player.level >= 20,
     hoarder: () => player.gold >= 1000,
@@ -526,7 +541,8 @@ const ACHIEVEMENT_CHECKS = {
     elite_killer: () => player.elitesKilled >= 1
 };
 
-/** Unlocks whatever has just been earned and returns those achievements. ctx: { killed?: monsterId }. */
+/** Unlocks whatever has just been earned and returns those achievements. ctx: { killed?: monsterId, healthLeft?: share of
+ * health at the end of the fight }. */
 function checkAchievements(ctx = {}) {
     return ACHIEVEMENTS.filter(a => {
         if (player.achievements[a.id] || !ACHIEVEMENT_CHECKS[a.id] || !ACHIEVEMENT_CHECKS[a.id](ctx)) return false;

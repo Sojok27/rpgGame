@@ -25,11 +25,12 @@ function titleScreen() {
     showPanelHtml(`<div class="title-card">
         <p>Arm yourself at the market, learn the five wilds and what hunts in them, and when you are strong enough, climb to the lair.
         The Dragon changes as it bleeds. Watch for its breath.</p>
-        <p class="controls">Click an action or press its number key (1-9). M toggles sound, N toggles music. Progress autosaves whenever you are safely out of combat.</p>
+        <p class="controls">Walk with the arrow keys or WASD, or hold a finger or the mouse where you want to go. Press E to use what is in front of you. Click an action or press its number key (1-9). M toggles sound, N toggles music. Progress autosaves whenever you are safely out of combat.</p>
     </div>`);
     setActions([
         ...(saved ? [{ label: "Continue", hint: "Resume your last autosave", onClick: continueGame }] : []),
-        { label: saved ? "New Game" : "Begin", hint: saved ? "Overwrites your save" : "Start your journey", onClick: saved ? () => confirmNewGame(titleScreen) : startNewGame, kind: saved ? "danger" : "" }
+        { label: saved ? "New Game" : "Begin", hint: saved ? "Overwrites your save" : "Start your journey", onClick: saved ? () => confirmNewGame(titleScreen) : startNewGame, kind: saved ? "danger" : "" },
+        { label: "Credits", hint: "The artists behind the pictures", onClick: creditsScreen, kind: "neutral" }
     ]);
 }
 
@@ -44,6 +45,7 @@ function confirmNewGame(back) {
 }
 
 function continueGame() {
+    world.reset();
     if (!loadGame()) {
         startNewGame();
         setText("Your save could not be read, so a new journey begins.");
@@ -55,6 +57,7 @@ function continueGame() {
 
 function startNewGame() {
     deleteSave();
+    world.reset();
     newPlayer();
     town();
 }
@@ -70,6 +73,12 @@ function town() {
     announceAchievements(checkAchievements());
     const saved = saveGame();
     setText("You stand in the town square. Merchants call out their wares and the cave looms in the distance." + (saved ? " (Progress saved.)" : ""));
+    if (world.enter("town")) return;
+    townMenu();
+}
+
+/** Every town service as a plain list, for keyboards and for when the map cannot run. */
+function townMenu() {
     setActions([
         { label: "Visit the Market", hint: "Blacksmith, trinkets and potions", onClick: goStore },
         { label: "Open Inventory", hint: "Equip gear, use potions, sell items", onClick: () => inventoryScreen(town) },
@@ -77,7 +86,8 @@ function town() {
         { label: "Bounty Board", hint: bountyHint(), onClick: bountyBoard },
         { label: perkPoints() ? `Hero (${perkPoints()} perk point${perkPoints() === 1 ? "" : "s"})` : "Hero", hint: "Perks and achievements", onClick: () => heroScreen(town) },
         { label: "Set Out", hint: "Choose where to venture", onClick: worldMap, kind: "danger" },
-        { label: "Title Screen", hint: "Save and return to the title", onClick: titleScreen, kind: "neutral" }
+        { label: "Title Screen", hint: "Save and return to the title", onClick: titleScreen, kind: "neutral" },
+        ...(world.available() ? [{ label: "Back to the square", onClick: town, kind: "neutral" }] : [])
     ]);
 }
 
@@ -94,6 +104,73 @@ function restAtInn() {
     changeHealth(player.maxHealth);
     town();
     setText(`You pay ${price} gold and sleep until dawn. Health fully restored (${player.health} / ${player.maxHealth}).`);
+}
+
+// ---- Walking around (js/world.js draws the maps) ----
+
+/** The actions offered beside a map while the hero is walking. */
+function exploreActions(mapName) {
+    const back = mapName === "town" ? town : () => zoneScreen(ZONES.find(z => z.map === mapName).id);
+    return [
+        { label: "Inventory", hint: "Equip gear, use potions", onClick: () => inventoryScreen(back) },
+        { label: perkPoints() ? `Hero (${perkPoints()} perk point${perkPoints() === 1 ? "" : "s"})` : "Hero", hint: "Perks and achievements", onClick: () => heroScreen(back) },
+        ...(mapName === "town" ? [
+            { label: "Town menu", hint: "Every service as a list", onClick: townMenuScreen, kind: "neutral" },
+            { label: "Title Screen", hint: "Save and return to the title", onClick: titleScreen, kind: "neutral" }
+        ] : [])
+    ];
+}
+
+function townMenuScreen() {
+    setText("You look around the square and decide where to go.");
+    townMenu();
+}
+
+const spoken = {};   // townsfolk id -> how many lines they have said
+
+/** What happens when the hero uses a door, person or exit. Actions are named in the map files. */
+function runWorldAction(action) {
+    const [verb, id] = action.split(":");
+    switch (verb) {
+        case "shop": return shopScreen(id);
+        case "inn": return innScreen();
+        case "bounties": return bountyBoard();
+        case "map": return worldMap();
+        case "town": return town();
+        case "zone": return zoneScreen(id);
+        case "talk": {
+            const { lines } = TOWNSFOLK[id];
+            spoken[id] = (spoken[id] || 0) + 1;
+            return setText(lines[(spoken[id] - 1) % lines.length]);
+        }
+        case "boss": {
+            const zone = ZONES.find(z => z.boss === id);
+            const beaten = player.bossesDefeated[id];
+            setText(`${MONSTERS[id].name}, level ${MONSTERS[id].level}. Once this starts there is no running away.${beaten ? " You have beaten it before, so the rewards will be smaller." : ""}`);
+            return setActions([
+                { label: `Fight ${MONSTERS[id].name}`, hint: "Bosses cannot be escaped", onClick: () => startBattle(id, zone.id), kind: "danger" },
+                { label: "Step back", onClick: () => zoneScreen(zone.id), kind: "neutral" }
+            ]);
+        }
+    }
+}
+
+function innScreen() {
+    const price = innPrice(player.level);
+    const rested = player.health >= player.maxHealth;
+    setText(rested ? "The common room is warm and loud. You feel fine already, so the innkeeper does not try to sell you a bed." : `The common room is warm and loud. A bed costs ${price} gold.`);
+    setActions([
+        { label: "Rest", hint: `Full heal for ${price} gold`, onClick: restAtInn, disabled: rested || player.gold < price },
+        { label: "Back outside", onClick: town, kind: "neutral" }
+    ]);
+}
+
+// ---- Credits ----
+
+function creditsScreen() {
+    showListPanel([{ title: "Art and software", rows: CREDITS.map(([title, desc, licence]) => ({ title, desc, tags: [{ text: licence }] })) }]);
+    setText("Dragon's Reckoning uses art shared by these people. Tints and layering were added for this game. Full notes are in img/CREDITS.md.");
+    setActions([{ label: "Back", onClick: titleScreen, kind: "neutral" }]);
 }
 
 // ---- Store ----
@@ -365,6 +442,8 @@ function zoneScreen(zoneId) {
     const boss = MONSTERS[zone.boss];
     const roster = zone.enemies.map(e => `${MONSTERS[e.id].name} (Lv ${MONSTERS[e.id].level})`).join(", ");
     setText(`${zone.name}. ${zone.desc} You might run into: ${roster}.`);
+    battlers.preload(["hero", ...zone.enemies.map(e => e.id), zone.boss, ...(boss.final ? ["drake_whelp"] : [])], zone.id);
+    if (zone.map && world.enter(zone.map)) return;
     const bossDone = Boolean(player.bossesDefeated[zone.boss]);
     setActions([
         { label: "Explore", hint: "A fight, most likely. Sometimes something else.", onClick: () => explore(zone), kind: "danger" },
@@ -453,7 +532,7 @@ function deathScreen() {
     showPanelHtml(summaryHtml(summary));
     setActions([
         ...(canReload ? [{ label: "Return to last save", hint: `Wake at the inn; lose ${Math.round(DEATH_GOLD_LOSS * 100)}% of your gold`, onClick: reloadAfterDeath, kind: "danger" }] : []),
-        { label: "Start Over", hint: "A fresh hero, a fresh save", onClick: startNewGame, kind: canReload ? "neutral" : "danger" }
+        { label: "Start Over", hint: "A fresh hero, a fresh save", onClick: canReload ? () => confirmNewGame(deathScreen) : startNewGame, kind: canReload ? "neutral" : "danger" }
     ]);
 }
 
@@ -462,6 +541,7 @@ const DEATH_MIN_HEALTH = 0.25;    // you never wake with less than this share of
 
 function reloadAfterDeath() {
     const deaths = player.deaths;
+    world.reset();
     if (!loadGame()) return startNewGame();
     player.deaths = Math.max(player.deaths, deaths);
     const lost = Math.floor(player.gold * DEATH_GOLD_LOSS);
@@ -484,10 +564,12 @@ function explore(zone) {
     startBattle(pickEncounter(zone), zone.id);
 }
 
-function zoneEvent(zone, kind) {
+/** onUsed: called once the hero has spent the event, so a map can mark it as used up. */
+function zoneEvent(zone, kind, onUsed = () => {}) {
     const back = () => zoneScreen(zone.id);
     const tier = ZONES.indexOf(zone);   // 0 for the Cave, 4 for the Lair
     const done = message => {
+        onUsed();
         render();
         setText(message);
         setActions([{ label: "Continue", onClick: back }]);
@@ -496,7 +578,7 @@ function zoneEvent(zone, kind) {
     hideInventory();
     clearLog();
 
-    if (kind === "hideout") return easterEgg(back);
+    if (kind === "hideout") { onUsed(); return easterEgg(back); }
 
     if (kind === "chest") {
         setText("Half-buried in the dirt sits an iron-bound chest. The lock has rusted through. So, perhaps, has whatever guards it.");
@@ -571,7 +653,8 @@ function zoneEvent(zone, kind) {
         ]);
     }
 
-    // merchant
+    // merchant: he packs up after one visit, whether or not anything was bought
+    onUsed();
     const gearId = pickGearId(zone.minLevel + 2);
     const rarity = pickWeighted([["fine", 0.6], ["rare", 0.4]]);
     const gear = gearId ? gearView({ id: gearId, rarity, durability: itemDef(gearId).durability ?? null }) : null;

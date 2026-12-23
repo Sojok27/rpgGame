@@ -39,7 +39,7 @@ const fx = (() => {
         setTimeout(() => span.remove(), 1500);
     }
 
-    const sprites = {
+    const stagePart = {
         boss: () => document.querySelector("#spriteWrap"),
         add: () => document.querySelector("#addWrap"),
         // In a fight the hero stands on the stage; elsewhere effects land on the health card.
@@ -49,46 +49,54 @@ const fx = (() => {
 
     function gold(delta) {
         if (!delta) return;
-        float((delta > 0 ? "+" : "") + delta + " gold", delta > 0 ? "gold" : "dmg", sprites.gold());
+        float((delta > 0 ? "+" : "") + delta + " gold", delta > 0 ? "gold" : "dmg", stagePart.gold());
     }
 
     function spriteHit(target = "boss", crit = false) {
-        const wrap = sprites[target]();
+        const wrap = stagePart[target]();
         if (!wrap) return;
         restartAnimation(wrap, "hit", 450);
         if (!reduceMotion) restartAnimation(wrap.querySelector(".slash"), crit ? "slash-crit" : "slash-go", 400);
     }
 
     function spriteMiss(target = "boss") {
-        const wrap = sprites[target]();
+        const wrap = stagePart[target]();
         if (!wrap) return;
         restartAnimation(wrap, "dodge", 400);
     }
 
     function spriteAttack(target = "boss") {
         if (reduceMotion) return;
-        const wrap = sprites[target]();
+        const wrap = stagePart[target]();
+        battlers.play(target, "attack");
         if (wrap) restartAnimation(wrap, "lunge", 500);
     }
 
     /** The hero steps into a swing. */
     function playerAttack() {
         if (reduceMotion) return;
-        restartAnimation(document.querySelector("#playerWrap"), "strike", 400);
+        battlers.play("player", "attack");
+        restartAnimation(document.querySelector("#playerWrap"), "strike", 450);
+    }
+
+    /** The hero draws on focus or a potion. */
+    function playerCast() {
+        if (!reduceMotion) battlers.play("player", "cast");
     }
 
     function spriteHeal(target = "boss") {
-        const wrap = sprites[target]();
+        const wrap = stagePart[target]();
         if (wrap) restartAnimation(wrap, "glow-heal", 700);
     }
 
     const DEATH_MS = 950;
 
     function spriteDeath(target = "boss") {
-        const wrap = sprites[target]();
+        const wrap = stagePart[target]();
         if (!wrap) return;
         wrap.classList.remove("airborne", "enraged", "charging", "targeted");
         wrap.classList.add("dead");
+        battlers.play(target, "die");
         if (target === "add") {
             // The add's slot is hidden once its death animation has played out.
             setTimeout(() => { wrap.classList.remove("dead"); wrap.classList.add("hidden"); }, DEATH_MS);
@@ -96,21 +104,21 @@ const fx = (() => {
     }
 
     function spriteEnter() {
-        const wrap = sprites.boss();
+        const wrap = stagePart.boss();
         if (!wrap) return;
         wrap.classList.remove("dead", "airborne", "enraged", "charging", "targeted");
-        const add = sprites.add();
+        const add = stagePart.add();
         if (add) add.classList.remove("dead", "hit", "targeted");
         restartAnimation(wrap, "enter", 700);
     }
 
     function spriteState(state, on) {
-        const wrap = sprites.boss();
+        const wrap = stagePart.boss();
         if (wrap) wrap.classList.toggle(state, Boolean(on));
     }
 
     function playerHurt(amount, cause) {
-        const card = sprites.player();
+        const card = stagePart.player();
         float("-" + amount, cause === "fire" ? "fire" : cause === "poison" ? "poison" : "dmg", card);
         restartAnimation(card, "hurt", 500);
         flash(cause === "fire" ? "fire" : cause === "poison" ? "poison" : "red");
@@ -118,7 +126,7 @@ const fx = (() => {
     }
 
     function playerHealed(amount) {
-        const card = sprites.player();
+        const card = stagePart.player();
         float("+" + amount, "heal", card);
         restartAnimation(card, "healed", 600);
     }
@@ -142,7 +150,7 @@ const fx = (() => {
         });
     }
 
-    return { shake, flash, float, gold, playerAttack, spriteHit, spriteMiss, spriteAttack, spriteHeal, spriteDeath, spriteEnter, spriteState, playerHurt, playerHealed, levelUp, overlay, sprites, DEATH_MS };
+    return { shake, flash, float, gold, playerAttack, playerCast, spriteHit, spriteMiss, spriteAttack, spriteHeal, spriteDeath, spriteEnter, spriteState, playerHurt, playerHealed, levelUp, overlay, sprites: stagePart, DEATH_MS };
 })();
 
 // Called by state.changeHealth whenever the player's health actually moves.

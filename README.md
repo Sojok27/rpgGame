@@ -1,6 +1,6 @@
 # Dragon's Reckoning
 
-A browser RPG built with plain HTML, CSS and JavaScript. No build step, no dependencies.
+A browser RPG built with plain HTML, CSS and JavaScript. No build step and nothing to install; the walkable maps are drawn with a bundled copy of [Phaser](https://phaser.io).
 
 Arm yourself at the market, fight through five zones, and climb to the Dragon's Lair for a three-phase final boss that changes tactics as it bleeds.
 
@@ -45,10 +45,12 @@ The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is vers
 
 ## How to play
 
+- **Walking**: the town, the Cave and the Haunted Forest are maps you walk around. Move with the arrow keys or WASD, and press `E` or Space to talk, open doors and use things. On a phone, or with a mouse, hold where you want to go and tap things to use them. Touching a monster starts a turn-based fight; you get a moment of safety after it. The other zones use menus for now, and "Town menu" lists everything in town without walking.
 - Click an action or press its number key (1-9). `M` toggles sound effects, `N` toggles music.
 - **Market**: Blacksmith (weapons, armor, and repairs for worn weapons), Trinket Trader (one accessory with a passive), Apothecary (potions and combat consumables). Higher tiers unlock at levels 4, 8 and 12.
 - **Inventory**: equip, unequip, sell (50% of price, less for worn weapons) and use items. Gear in your pack shows how it compares with what you have equipped, and the Skills list shows what you have unlocked.
-- **Exploring**: about one Explore in five finds something other than a fight — a chest (treasure or a trap), a shrine (healing, or a blessing that starts your next fight at full focus), a campfire (rest or tend your weapon), a travelling merchant, or a gambler's hideout.
+- **Chests, shrines and campfires** on the maps work once, then are ready again after 6 kills. Defeated monsters return after a minute.
+- **Exploring** (zones with menus): about one Explore in five finds something other than a fight — a chest (treasure or a trap), a shrine (healing, or a blessing that starts your next fight at full focus), a campfire (rest or tend your weapon), a travelling merchant, or a gambler's hideout.
 - **Achievements**: sixteen of them, announced as they unlock.
 - **Loot**: enemies sometimes drop weapons and armor in Fine, Rare or Epic quality (+15%, +30%, +50% power or defense). Every boss drops a Rare or Epic piece the first time it falls.
 - **Inn**: full heal for gold.
@@ -59,17 +61,17 @@ The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is vers
 
 ## Presentation
 
-- Every enemy has a portrait that reacts to combat: slash streaks and a white-flash recoil when struck, a lunge when it attacks, a green pulse when it heals, and a collapse-and-fade on death. The Dragon hovers while airborne, glows red when enraged, and pulses while charging an Inferno.
-- Fights play out on a stage: your hero on the left, the enemy on the right, with a backdrop for each zone. Both sides breathe while idle, the hero steps into each swing, and health bars leave a pale trail that drains after a hit.
+- The hero, townsfolk and monsters are animated pixel-art sprites, and the hero wears the armor and swings the weapon you have equipped. Fighters attack, recoil with a white flash when struck, pulse green when they heal, and collapse on death. The Dragon hovers while airborne, glows red when enraged, and pulses while charging an Inferno.
+- Fights play out on a stage: your hero on the left, the enemy on the right, with a backdrop for each zone. The hero steps into each swing, and health bars leave a pale trail that drains after a hit.
 - Floating damage numbers (gold for crits, orange for fire, green for poison and heals), screen shake, and edge flashes on hits.
 - Illustrated full-screen "You Died" and "Victory" sequences.
 - Sound effects and music are synthesized live with the Web Audio API, so there are no audio files to load. The music is generative, with a different mood for the title, town, wilds, battles and bosses. Toggle effects with the Sound button or `M`, and music with the Music button or `N`; both choices are remembered.
 - On small screens the actions sit in a bar pinned to the bottom, and the stat cards step aside during a fight.
 - Respects `prefers-reduced-motion`.
 
-The background, death and victory scenes are hand-written SVG files in `img/`. Monsters have no image files yet, so the game draws a generated portrait for each one (an emoji on a coloured tile).
+The background, death and victory scenes are hand-written SVG files in `img/`. Sprites and tiles are Liberated Pixel Cup style art from OpenGameArt, credited on the title screen's Credits page and in [img/CREDITS.md](img/CREDITS.md). Most of it is CC-BY-SA 3.0 or CC-BY 3.0, so the credits must stay in any version you share.
 
-To add monster art, drop a square image at `img/monsters/<monster id>.jpg` (ids are the keys of `MONSTERS` in `js/data.js`). To replace a sound, edit its recipe in `js/audio.js`.
+Which pictures a character uses is set in `js/sprites.js`. The maps in `js/maps/` can be edited with [Tiled](https://www.mapeditor.org); `scripts/build-maps.js` made the first versions and overwrites them if you run it again. To replace a sound, edit its recipe in `js/audio.js`.
 
 ## Combat
 
@@ -112,13 +114,20 @@ css/style.css     theme, responsive layout, animations
 img/hero.svg      background artwork
 img/death.svg     game-over illustration
 img/victory.svg   victory illustration
-img/monsters/     optional: one portrait per enemy, named by monster id
+img/sprites/      animated people (clothing layers) and monsters
+img/tiles/        tilesets for the maps and battle backdrops
+img/CREDITS.md    who made the art, and its licences
+js/vendor/        Phaser 3
+js/maps/          the walkable maps (Tiled format)
 js/data.js        items, enemies, zones, skills, perks, rarities, achievements, boss tuning
 js/state.js       player state, inventory, derived stats, perks, bounties, achievements, save/load
 js/audio.js       Web Audio sound effects, generative music, and their toggles
+js/sprites.js     which pictures each character uses, and playing them in battle
 js/ui.js          rendering (HUD, actions, panels, log, keyboard)
 js/fx.js          screen shake, flashes, floating numbers, sprite and overlay animations
 js/combat.js      turn loop, focus and skills, enemy intents, statuses, Dragon AI
+js/world.js       walking around the maps
 js/main.js        screens: title, town, market, inventory, bounty board, hero, map, events, victory, death
+scripts/build-maps.js  generates the maps
 test/smoke.js     the smoke test run by `npm test`
 ```

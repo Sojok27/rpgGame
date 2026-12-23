@@ -264,8 +264,7 @@ function playerTurn(action, itemId) {
             if (Math.random() < fleeChance()) {
                 const escapedFrom = b.monster.name;
                 sfx.play("flee");
-                endBattle();
-                town();
+                leaveFight();
                 setText(`You escaped the ${escapedFrom} with your life.`);
                 return;
             }
@@ -290,6 +289,7 @@ function playerTurn(action, itemId) {
             const before = player.health;
             const cured = skill.cure.filter(hasStatus);
             skill.cure.forEach(clearStatus);
+            fx.playerCast();
             changeHealth(Math.round(player.maxHealth * skill.healFrac));
             if (player.health === before) sfx.play("heal");
             log(`You steady your breathing and recover ${player.health - before} health${cured.length ? `, shaking off ${cured.map(c => (STATUS_LABELS[c] || c).toLowerCase()).join(" and ")}` : ""}.`, "good");
@@ -364,6 +364,7 @@ function useItemInCombat(itemId) {
         log("You fumble in your bag and find nothing useful.", "bad");
         return;
     }
+    fx.playerCast();
     if (def.heal) {
         const before = player.health;
         changeHealth(def.heal);
@@ -391,8 +392,7 @@ function useItemInCombat(itemId) {
         if (b.monster.boss) {
             log("The smoke clears. The boss is still there, and it is not amused.", "bad");
         } else {
-            endBattle();
-            town();
+            leaveFight();
             setText("The smoke bomb worked. You live to fight another day.");
             return "fled";
         }
@@ -774,9 +774,17 @@ function endBattle() {
     render();
 }
 
+/** After an escape: back to the map the fight began on, or to town when the zone has no map. */
+function leaveFight() {
+    const zone = ZONES.find(z => z.id === battle.zoneId);
+    endBattle();
+    if (zone && zone.map && world.available()) zoneScreen(zone.id); else town();
+}
+
 function defeatMonster() {
     const b = battle;
     const m = b.monster;
+    const healthLeft = player.health / player.maxHealth;   // before a level-up heals the hero
     const zoneId = b.zoneId;
     const openBefore = ZONES.filter(zoneUnlocked).map(z => z.id);
     const goldWon = rewardGold(m.gold);
@@ -800,7 +808,7 @@ function defeatMonster() {
             .forEach(id => log(`New skill: ${SKILLS[id].name}. ${SKILLS[id].desc}`, "gold"));
     }
     ZONES.filter(z => zoneUnlocked(z) && !openBefore.includes(z.id)).forEach(z => log(`New area unlocked: ${z.name}.`, "gold"));
-    const earned = checkAchievements({ killed: m.id });
+    const earned = checkAchievements({ killed: m.id, healthLeft });
     if (levels > 0) log(`You have ${perkPoints()} perk point${perkPoints() === 1 ? "" : "s"} to spend on the Hero screen.`, "gold");
 
     // Let the death animation play before the panel disappears and the choices appear.
@@ -874,6 +882,7 @@ function lose() {
 
 function winGame() {
     const m = battle.monster;
+    const healthLeft = player.health / player.maxHealth;   // before a level-up heals the hero
     player.kills++;
     player.bossesDefeated[m.id] = true;
     const goldWon = rewardGold(m.gold);
@@ -881,7 +890,7 @@ function winGame() {
     changeGold(goldWon);
     gainXp(xpWon);
     const trophy = rollGearDrop(m, battle.rematch);
-    const earned = checkAchievements({ killed: m.id });
+    const earned = checkAchievements({ killed: m.id, healthLeft });
     log("The Dragon's roar breaks into a gurgle. It falls, and the mountain shakes.", "good");
     log(`You gain ${xpWon} XP and ${goldWon} gold.`, "gold");
     if (trophy) log(`In the hoard you find a ${trophy.name}.`, "gold");

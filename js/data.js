@@ -166,6 +166,7 @@ const ELITE = { chance: 0.2, health: 1.4, attack: 1.3, reward: 2 };
 
 // ---- Exploration ----
 const EVENT_CHANCE = 0.22;   // share of Explore attempts that find something other than a fight
+const EVENT_REFILL_KILLS = 6;   // on a walkable map, a used chest or shrine is ready again after this many kills
 const EVENT_WEIGHTS = [["chest", 3], ["shrine", 2], ["campfire", 2], ["merchant", 2], ["hideout", 1]];
 
 // ---- Bounties ----
@@ -191,6 +192,21 @@ const ACHIEVEMENTS = [
     { id: "elite_killer", name: "Giant Killer", desc: "Defeat an Elite enemy." }
 ];
 
+// ---- Credits ----
+// Shown on the title screen; the licences require it. Keep in step with img/CREDITS.md.
+const CREDITS = [
+    ["Heroes, armor and weapons", "Johannes Sjölund (wulax), \"[LPC] Medieval fantasy character sprites\", opengameart.org", "CC-BY-SA 3.0"],
+    ["Liberated Pixel Cup base art", "Lanea Zimmerman (Sharm), Stephen Challener (Redshrike), Charles Sanchez (CharlesGabriel), Manuel Riecke (MrBeast), Daniel Armstrong (HughSpectrum), opengameart.org", "CC-BY-SA 3.0"],
+    ["Terrain, buildings and objects", "LPC Tile Atlas and Atlas2 by Adrix89, combining work by Lanea Zimmerman, Casper Nilsson, Daniel Eddeland, Johann Charlot, Skyler Robert Colladay, Barbara Rivera, Chris Phillips, Leo Villeveygoux, Mark Weyer and many others, all listed in the files beside the images", "CC-BY-SA 3.0"],
+    ["Forest and cavern tiles", "Tuomo Untinen (Reemax), with Lanea Zimmerman, Hyptosis, Johann C, Manuel Riecke, William Thompson, Daniel Eddeland and Johannes Sjölund", "CC-BY-SA 3.0"],
+    ["Slime, bat and ghost", "Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16; death animations by pvigier", "CC-BY-SA 3.0"],
+    ["Wild boar and boarman", "BenCreating, based on work by Daniel Eddeland (daneeklu) and the LPC wolf", "CC-BY-SA 3.0"],
+    ["Drakes", "Nila122, \"Drakes and lizardfolk\"", "CC-BY-SA 3.0"],
+    ["Spider, wolf, goblin and golem", "Stephen \"Redshrike\" Challener (artist), William.Thompsonj (contributor)", "CC-BY 3.0"],
+    ["The Dragon and wyvern", "ZaPaper for Buko Studios, \"Red Dragon\"; flying rework by AntumDeluge (Jordan Irwin)", "CC-BY 3.0"],
+    ["Phaser 3", "Richard Davey, Phaser Studio Inc.", "MIT"]
+];
+
 // ---- World map ----
 const ZONE_GLYPHS = { town: "🏘️", cave: "🕳️", forest: "🌲", mines: "⛏️", peaks: "🏔️", lair: "🌋" };
 const MAP_NODES = { town: [60, 232], cave: [165, 150], forest: [270, 228], mines: [372, 132], peaks: [468, 200], lair: [542, 76] };
@@ -201,16 +217,29 @@ const STATUS_LABELS = {
     strength: "Strength", fireward: "Fire Ward", defend: "Defending"
 };
 
+// ---- Townsfolk on the town map ----
+// Each conversation shows the next line.
+const TOWNSFOLK = {
+    smith: { name: "the Smith", lines: ["\"Blades wear out. Bring yours back before it breaks and I will save you the price of a new one.\"", "\"That door behind me is the forge. Mind the sparks.\""] },
+    trader: { name: "the Trinket Trader", lines: ["\"One charm at a time, friend. Wear two and they sulk.\"", "\"Swift Boots sell best to people who have already met the bandits.\""] },
+    clerk: { name: "the Clerk", lines: ["\"Read the board, take the work, come back alive. In that order.\"", "\"Two bounties at a time. The third man who asked for three never came back for any.\""] },
+    innkeeper: { name: "the Innkeeper", lines: ["\"A bed fixes most things. Not dragons, but most things.\"", "\"My sons will fetch you if you fall out there. They charge by the pound.\""] },
+    guard: { name: "the Guard", lines: ["\"The Cave is right behind me. Slimes near the entrance, worse further in.\"", "\"Something big lives past the lake. When it winds up, Defend. Trust me.\""] },
+    child: { name: "the Baker's Boy", lines: ["\"I touched a slime once. It was cold!\"", "\"Are you going to fight the dragon? Can I have your stick if you don't come back?\""] },
+    villager: { name: "a Villager", lines: ["\"The east road goes to the forest. Nobody takes it for pleasure any more.\"", "\"Listen at night and you can hear the mountain breathe.\""] }
+};
+
 // ---- Zones ----
+// map: the walkable map in js/maps/ for this zone. Zones without one use the text screen.
 const ZONES = [
     {
-        id: "cave", name: "The Cave", minLevel: 1,
+        id: "cave", name: "The Cave", minLevel: 1, map: "cave",
         desc: "Damp tunnels just outside town. Slimes and bats, and something heavier that drags its knuckles.",
         enemies: [{ id: "slime", weight: 5 }, { id: "bat", weight: 4 }, { id: "beast", weight: 3 }],
         boss: "cave_troll"
     },
     {
-        id: "forest", name: "Haunted Forest", minLevel: 4,
+        id: "forest", name: "Haunted Forest", minLevel: 4, map: "forest",
         desc: "The trees whisper. Webs hang thick between them and bandits hide in the fog.",
         enemies: [{ id: "spider", weight: 4 }, { id: "bandit", weight: 4 }, { id: "dire_wolf", weight: 3 }],
         boss: "forest_witch"

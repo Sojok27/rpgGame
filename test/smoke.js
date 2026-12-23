@@ -9,7 +9,7 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.join(__dirname, "..");
-const SCRIPTS = ["data", "state", "audio", "ui", "fx", "combat", "main"];
+const SCRIPTS = ["data", "state", "audio", "sprites", "ui", "fx", "combat", "world", "main"];
 
 // A DOM stand-in where every property, call and assignment succeeds.
 const stub = () => new Proxy(function () {}, {
@@ -38,6 +38,7 @@ const sandbox = {
         removeItem: k => { delete store[k]; }
     },
     matchMedia: () => ({ matches: false }),
+    addEventListener: () => {},
     drain: () => { let n = 0; while (timers.length && n++ < 10000) timers.shift()(); }
 };
 const ctx = vm.createContext(sandbox);
@@ -74,7 +75,52 @@ for (const name of ["ITEMS", "MONSTERS", "ZONES", "STATUS_LABELS", "SKILLS", "RA
 if (failed) process.exit(1);
 pass("required functions and tables exist");
 
-// 3. Play: every monster many times with a bot that uses every action, then every screen.
+// 3. Every walkable map is well formed, names real things, and can be explored on foot.
+for (const file of fs.readdirSync(path.join(root, "js", "maps"))) {
+    const map = require(path.join(root, "js", "maps", file));
+    const name = file.replace(".js", "");
+    const problem = message => fail(`js/maps/${file}: ${message}`);
+    const tileLayers = map.layers.filter(l => l.type === "tilelayer");
+    tileLayers.forEach(l => { if (l.data.length !== map.width * map.height) problem(`layer ${l.name} has the wrong size`); });
+    map.tilesets.forEach(t => { if (!fs.existsSync(path.join(root, "js", "maps", t.image))) problem(`missing image ${t.image}`); });
+    const walls = tileLayers.find(l => l.name === "collision").data;
+    const things = map.layers.find(l => l.name === "things").objects.map(o => ({
+        ...Object.fromEntries((o.properties || []).map(p => [p.name, p.value])), name: o.name, type: o.type,
+        x: Math.floor((o.x + o.width / 2) / 32), y: Math.floor((o.y + o.height - 1) / 32)
+    }));
+    const start = things.find(t => t.type === "spawn" && t.name === "start");
+    if (!start) { problem("no start spawn"); continue; }
+    // Flood fill from the start: people and doors only need a free tile beside them.
+    const seen = new Set(), queue = [[start.x, start.y]];
+    while (queue.length) {
+        const [x, y] = queue.pop(), key = y * map.width + x;
+        if (x < 0 || y < 0 || x >= map.width || y >= map.height || walls[key] || seen.has(key)) continue;
+        seen.add(key);
+        queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    const near = t => [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].some(([dx, dy]) => seen.has((t.y + dy) * map.width + t.x + dx));
+    const known = vm.runInContext("({ monsters: Object.keys(MONSTERS), folk: Object.keys(TOWNSFOLK), sprites: Object.keys(SPRITES), zones: ZONES.map(z => z.id), shops: Object.keys(SHOPS), events: EVENT_WEIGHTS.map(e => e[0]) })", ctx);
+    const verbs = { shop: known.shops, zone: known.zones, boss: known.monsters, talk: known.folk, inn: null, bounties: null, map: null, town: null };
+    things.forEach(t => {
+        if (["spawn", "monster"].includes(t.type) ? !seen.has(t.y * map.width + t.x) : !near(t)) problem(`${t.type} ${t.name} cannot be reached`);
+        if (t.monster && !known.monsters.includes(t.monster)) problem(`unknown monster ${t.monster}`);
+        if (t.type === "npc" && !known.sprites.includes(t.sprite)) problem(`unknown sprite ${t.sprite}`);
+        if (t.type === "event" && !known.events.includes(t.kind)) problem(`unknown event ${t.kind}`);
+        if (t.action) {
+            const [verb, id] = t.action.split(":");
+            if (!(verb in verbs) || (verbs[verb] && !verbs[verb].includes(id))) problem(`unknown action ${t.action}`);
+        }
+    });
+    pass(`map ${name}: ${things.length} things checked`);
+}
+// Every picture a sprite uses exists, and every monster has a sprite.
+const sheets = vm.runInContext("JSON.stringify(Object.values(SPRITES).concat(Object.keys(ITEMS).filter(id => ITEMS[id].type === 'armor').flatMap(a => Object.values(HERO_WEAPONS).map(w => ({ anims: person(['body', ...OUTFITS[a]], w) })))).flatMap(s => Object.values(s.anims).flatMap(a => a.sheet.layers.map(l => l.src))))", ctx);
+[...new Set(JSON.parse(sheets))].forEach(src => { if (!fs.existsSync(path.join(root, src))) fail("missing picture " + src); });
+vm.runInContext("Object.keys(MONSTERS).filter(id => !SPRITES[id]).concat(Object.keys(ITEMS).filter(id => ITEMS[id].type === 'weapon' && !(id in HERO_WEAPONS)))", ctx).forEach(id => fail("no sprite for " + id));
+if (failed) process.exit(1);
+pass("every sprite has its pictures");
+
+// 4. Play: every monster many times with a bot that uses every action, then every screen.
 const play = `
 function kit(level) {
     newPlayer();
@@ -235,6 +281,14 @@ for (let n = 0; n < 60; n++) { explore(ZONES[0]); if (battle) { battle = null; }
 
 // Achievements unlock once.
 startNewGame(); player.kills = 1;
+// The health achievements go by health at the end of the fight, not after the level-up heal.
+for (const [health, close, untouched] of [[5, true, false], [60, false, false], [100, false, true]]) {
+    newPlayer(); player.xp = xpToNext(1) - 1; player.health = health;
+    startBattle("slime", "cave"); defeatMonster(); drain();
+    if (player.level < 2) throw new Error("the achievement test should level up");
+    if (Boolean(player.achievements.close_call) !== close || Boolean(player.achievements.flawless) !== untouched) throw new Error("wrong health achievements at " + health + " health");
+}
+newPlayer(); player.kills = 1;
 if (!checkAchievements().some(a => a.id === "first_blood") || checkAchievements().length) throw new Error("achievement unlock is wrong");
 
 // New Game+: elites appear, the new stock unlocks, and the Phoenix Feather revives once.
