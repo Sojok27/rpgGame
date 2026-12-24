@@ -25,6 +25,7 @@ Where a pack offers several licences, you choose one. All except the CC0 packs r
 | `LPC_Spiders.zip` | lpc-spider | Stephen "Redshrike" Challener (artist), William.Thompsonj (contributor) | CC-BY 3.0/4.0, GPL 2.0/3.0, OGA-BY 3.0 |
 | `wolf/` | lpc-wolf-animation | Stephen "Redshrike" Challener (artist), William.Thompsonj (contributor) | CC-BY 3.0/4.0, GPL 2.0/3.0, OGA-BY 3.0 |
 | `goblin/` | lpc-goblin | Redshrike (artist), William.Thompsonj | CC-BY 3.0/4.0, GPL 2.0/3.0, OGA-BY 3.0 |
+| `harpy-and-giant/` | lpc-wings-new-animations; lpc-modular-bodies-and-heads; expanded-ulpc-all-heads-body-parts-extensions | Only the parts used, from three packs; authors in `credits.txt` beside them | OGA-BY 3.0 (wings), CC-BY-SA 3.0, GPL 3.0 |
 | `golem/` | lpc-golem | Redshrike (artist), William.Thompsonj | CC-BY 3.0/4.0, GPL 2.0/3.0, OGA-BY 3.0 |
 | `wild_boar.zip` | lpc-wild-boar | BenCreating; based on work by Daniel Eddeland (daneeklu) | CC-BY-SA 3.0, GPL 3.0 |
 | `lpc_boarman.zip` | lpc-boarman | BenCreating | CC-BY-SA 3.0, GPL 3.0 |

@@ -83,7 +83,7 @@ After changing state, call `render()` (HUD and battle stage), then re-call the s
 ## Adding content
 
 - **Item**: add to `ITEMS`. `price > 0` puts it in the shop; weapons and armor also join the loot pool. Tier sets the unlock level, and `ngOnly` limits it to New Game+. A new `passive` does nothing until code reads it with `passiveValue(name)`.
-- **Monster**: add to `MONSTERS`, reference it from a zone, give it a `MONSTER_GLYPHS` emoji, and add its animations to `SPRITES` in `sprites.js` (without them the fight shows the emoji). LPC sheets have rows up, left, down, right; other packs differ, so check the sheet. The harpy (a tinted bat) and frost giant (a tinted golem) are stand-ins. The Dragon's summoned add uses the id `drake_whelp`.
+- **Monster**: add to `MONSTERS`, reference it from a zone, give it a `MONSTER_GLYPHS` emoji, and add its animations to `SPRITES` in `sprites.js` (without them the fight shows the emoji). LPC sheets have rows up, left, down, right; other packs differ, so check the sheet. The harpy and frost giant are assembled from LPC body parts (`packed` in `sprites.js`); the parts are in `package/monsters/harpy-and-giant/`. The Dragon's summoned add uses the id `drake_whelp`.
 - **Weapon or armor look**: `HERO_WEAPONS` and `OUTFITS` in `sprites.js`, keyed by item id.
 - **Art**: put the used files in `img/`, and credit them in both `img/CREDITS.md` and `CREDITS` in `data.js`. The licences require it.
 - **Trait**: `TRAIT_LABELS`, plus behaviour in `applyEnemyTraits`, `applyReflect` or `planIntent`.

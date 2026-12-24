@@ -206,6 +206,7 @@ const CREDITS = [
     ["Wild boar and boarman", "BenCreating, based on work by Daniel Eddeland (daneeklu) and the LPC wolf", "CC-BY-SA 3.0"],
     ["Drakes", "Nila122, \"Drakes and lizardfolk\"", "CC-BY-SA 3.0"],
     ["Spider, wolf, goblin and golem", "Stephen \"Redshrike\" Challener (artist), William.Thompsonj (contributor)", "CC-BY 3.0"],
+    ["Harpy and frost giant", "Assembled from \"[LPC] Wings\" by JaidynReiman, ElizaWy and Redshrine; \"[LPC] modular bodies and heads\" by Baŝto, dalonedrau and ElizaWy; orc head and beard by Stephen Challener (Redshrike), Matthew Krohn, bluecarrot16 and JaidynReiman; clothing by Johannes Sjölund (wulax)", "CC-BY-SA 3.0, OGA-BY 3.0"],
     ["The Dragon and wyvern", "ZaPaper for Buko Studios, \"Red Dragon\"; flying rework by AntumDeluge (Jordan Irwin)", "CC-BY 3.0"],
     ["Phaser 3", "Richard Davey, Phaser Studio Inc.", "MIT"]
 ];

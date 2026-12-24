@@ -82,6 +82,14 @@ const bat = tint => ({
     attack: anim({ src: BEASTS + "bat.png", tint }, 64, 64, 7, 4, LPC_ROWS, [6, 5, 5, 6], 10)
 });
 
+// Ready-made people on one sheet: four rows of walking, four of attacking, one of falling.
+const packed = (file, idle, walk, rate) => ({
+    idle: anim(BEASTS + file, 64, 64, 9, 9, LPC_ROWS, idle, rate),
+    walk: anim(BEASTS + file, 64, 64, 9, 9, LPC_ROWS, walk, rate),
+    attack: anim(BEASTS + file, 64, 64, 9, 9, { up: 4, left: 5, down: 6, right: 7 }, span(0, 5), 11),
+    die: anim(BEASTS + file, 64, 64, 9, 9, { down: 8 }, span(0, 5), 8)
+});
+
 const boarman = tint => {
     const layer = name => ({ src: `${BEASTS}boarman-${name}.png`, tint });
     return {
@@ -166,8 +174,8 @@ const SPRITES = {
     golem: { scale: 1.45, anims: golem("#c9a887") },
     mine_overseer: { scale: 1.3, anims: person(["body", "plate_feet", ["pants", "#8a7a6a"], "chain_jacket", "bracers", "belt", "leather_hat"], { action: "thrust", part: "staff", tint: "#8a8a90" }) },
     ice_wraith: { scale: 1.2, lift: 6, anims: ghost("color:#7fc8ff") },
-    frost_giant: { scale: 1.75, anims: golem("#a9e0ff") },
-    harpy: { scale: 1.9, lift: 26, anims: bat("color:#c08a5a") },   // stand-in until there is harpy art
+    frost_giant: { scale: 1.9, anims: packed("frost-giant.png", [0], span(1, 8), 8) },
+    harpy: { scale: 1.3, lift: 16, anims: packed("harpy.png", span(0, 7), span(0, 7), 10) },
     wyvern: { scale: 1, anims: flyer("wyvern.png") },
     drake: { scale: 1.4, anims: drake },
     cultist: { anims: person(["body", ...ROBE("color:#c0504d")], null, "cast") },

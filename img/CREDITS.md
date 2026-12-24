@@ -19,9 +19,11 @@ The game's sprites and tiles come from [OpenGameArt](https://opengameart.org) an
 | `sprites/monsters/boarman-*` | lpc-boarman | BenCreating | CC-BY-SA 3.0 |
 | `sprites/monsters/drake*` | drakes-and-lizardfolk | Nila122 | CC-BY-SA 3.0 |
 | `sprites/monsters/spider`, `wolf`, `goblin`, `golem-*` | lpc-spider, lpc-wolf-animation, lpc-goblin, lpc-golem | Stephen "Redshrike" Challener (artist), William.Thompsonj (contributor) | CC-BY 3.0 |
+| `sprites/monsters/harpy.png` | lpc-wings-new-animations, lpc-medieval-fantasy-character-sprites | Wings: JaidynReiman, from originals by ElizaWy, with frames by Redshrine. Body and clothing: Johannes Sjölund (wulax). Assembled and tinted for this game | OGA-BY 3.0 (wings), CC-BY-SA 3.0 |
+| `sprites/monsters/frost-giant.png` | lpc-modular-bodies-and-heads, expanded-ulpc-all-heads-body-parts-extensions, lpc-medieval-fantasy-character-sprites | Body: Baŝto, from dalonedrau and ElizaWy. Orc head: Stephen Challener (Redshrike), Matthew Krohn (makrohn), bluecarrot16; beard: bluecarrot16; both mapped by JaidynReiman. Clothing: Johannes Sjölund (wulax). All authors in `licences/harpy-and-giant.txt`. Assembled and tinted for this game | CC-BY-SA 3.0 |
 | `sprites/monsters/dragon` | red-dragon | ZaPaper, for Buko Studios | CC-BY 3.0 |
 | `sprites/monsters/wyvern`, `whelp` | flying-dragon-rework | ZaPaper; rework by AntumDeluge (Jordan Irwin) | CC-BY 3.0 |
 
-Licence texts: [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Licence texts: [OGA-BY 3.0](https://static.opengameart.org/OGA-BY-3.0.txt), [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The walkable maps are drawn with [Phaser 3](https://phaser.io), MIT licence (`js/vendor/phaser-LICENSE.md`). `hero.svg`, `death.svg` and `victory.svg` were made for this game.
