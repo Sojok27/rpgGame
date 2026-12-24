@@ -102,6 +102,7 @@ for (const file of fs.readdirSync(path.join(root, "js", "maps"))) {
     const known = vm.runInContext("({ monsters: Object.keys(MONSTERS), folk: Object.keys(TOWNSFOLK), sprites: Object.keys(SPRITES), zones: ZONES.map(z => z.id), shops: Object.keys(SHOPS), events: EVENT_WEIGHTS.map(e => e[0]) })", ctx);
     const verbs = { shop: known.shops, zone: known.zones, boss: known.monsters, talk: known.folk, inn: null, bounties: null, map: null, town: null };
     things.forEach(t => {
+        if (t.type === "light") return;   // may hang over lava
         if (["spawn", "monster"].includes(t.type) ? !seen.has(t.y * map.width + t.x) : !near(t)) problem(`${t.type} ${t.name} cannot be reached`);
         if (t.monster && !known.monsters.includes(t.monster)) problem(`unknown monster ${t.monster}`);
         if (t.type === "npc" && !known.sprites.includes(t.sprite)) problem(`unknown sprite ${t.sprite}`);

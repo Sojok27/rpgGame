@@ -260,7 +260,7 @@ const ZONES = [
         boss: "wyvern"
     },
     {
-        id: "lair", name: "Dragon's Lair", minLevel: 15,
+        id: "lair", name: "Dragon's Lair", minLevel: 15, map: "lair",
         desc: "The mountain is hollow and it breathes. Cultists chant in the heat. Beyond them, the Dragon waits.",
         enemies: [{ id: "drake", weight: 1 }, { id: "cultist", weight: 1 }],
         boss: "dragon"

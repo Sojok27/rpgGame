@@ -49,7 +49,7 @@ function startBattle(monsterId, zoneId = null) {
         setText("The Dragon unfurls from its hoard, scales like cooling iron, eyes like forge-light. Phase one: it comes at you on foot.");
         log("Watch its breath. When it draws deep, Defend or use a Fire Ward.", "gold");
     } else {
-        setText(monster.boss ? `${monster.name} rises to meet you. There is no running from this.` : `A ${monster.name} blocks your path.`);
+        setText(monster.boss ? `${monster.name} rises to meet you. There is no running from this.` : `${/^[aeiou]/i.test(monster.name) ? "An" : "A"} ${monster.name} blocks your path.`);
     }
     if (rematch) log("You have beaten this foe before. The rewards will be smaller this time.", "");
     if (elite) log("An Elite: tougher and meaner than its kind, and carrying something worth taking.", "gold");

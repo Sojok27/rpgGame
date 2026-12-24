@@ -115,7 +115,7 @@ const drake = (() => {
 
 const ROBE = tint => ["shoes", ["robe_skirt", tint], ["robe", tint], "rope", ["robe_hood", tint]];
 
-// scale: size relative to the hero. Keys are the monster ids in data.js, plus townsfolk.
+// scale: size relative to the hero (mapScale: a different size on the maps). Keys are the monster ids in data.js, plus townsfolk.
 const SPRITES = {
     slime: {
         scale: 1.1, anims: {
@@ -172,7 +172,7 @@ const SPRITES = {
     drake: { scale: 1.4, anims: drake },
     cultist: { anims: person(["body", ...ROBE("color:#c0504d")], null, "cast") },
     dragon: {
-        scale: 0.85, anims: {
+        scale: 0.85, mapScale: 1.3, anims: {
             idle: anim(BEASTS + "dragon.png", 205, 161, 4, 4, { left: 0 }, span(0, 7), 9),
             attack: anim(BEASTS + "dragon.png", 205, 161, 4, 4, { left: 2 }, span(1, 7), 11)
         }

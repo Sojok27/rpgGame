@@ -12,10 +12,15 @@ const world = (() => {
     const LEASH = 230;              // and gives up this far from home
     const RESPAWN_MS = 60000;
     const GRACE_MS = 2500;          // safe moment after arriving, fleeing or winning
-    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50, ice_wraith: 90, frost_giant: 60, harpy: 125 };
+    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50, ice_wraith: 90, frost_giant: 60, harpy: 125, drake: 105, cultist: 80 };
     // A colour laid over a whole map, and optionally patches of drifting fog,
-    // a lamp the hero carries, or falling snow.
-    const MOODS = { forest: { color: 0x0c1638, alpha: 0.5, fog: 16 }, mines: { color: 0x080510, alpha: 0.48, lamp: true }, peaks: { color: 0x2a4a80, alpha: 0.24, fog: 8, snow: 90 } };
+    // a lamp the hero carries, or flakes in the air (rise: -1 falls like snow, 1 rises like embers).
+    const MOODS = {
+        forest: { color: 0x0c1638, alpha: 0.5, fog: 16 },
+        mines: { color: 0x080510, alpha: 0.48, lamp: true },
+        peaks: { color: 0x2a4a80, alpha: 0.24, fog: 8, flakes: { count: 90, rgb: "255,255,255", rise: -1 } },
+        lair: { color: 0x1c0606, alpha: 0.45, flakes: { count: 45, rgb: "255,150,60", rise: 1 } }
+    };
     const calm = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     const TILESETS = ["terrain", "build", "objects", "cavern", "forest", "mine", "snow"];
     const PROPS = {
@@ -301,11 +306,12 @@ const world = (() => {
                 this.lamp = mood && mood.lamp ? this.glow(0, 0, 2) : null;
                 if (!mood) return;
                 this.add.rectangle(0, 0, width, height, mood.color, mood.alpha).setOrigin(0).setDepth(150000);
-                if (mood.snow && !calm) {
-                    if (!this.textures.exists("flake")) this.textures.addCanvas("flake", haze(8, 8, "255,255,255", 1));
-                    for (let i = 0; i < mood.snow; i++) {
-                        const flake = this.add.image(Math.random() * width, Math.random() * height, "flake").setScale(0.4 + Math.random() * 0.6).setDepth(150003);
-                        flake.fall = 30 + Math.random() * 45;
+                if (mood.flakes && !calm) {
+                    const { count, rgb, rise } = mood.flakes, key = "flake" + rgb;
+                    if (!this.textures.exists(key)) this.textures.addCanvas(key, haze(8, 8, rgb, 1));
+                    for (let i = 0; i < count; i++) {
+                        const flake = this.add.image(Math.random() * width, Math.random() * height, key).setScale(0.4 + Math.random() * 0.6).setDepth(150003);
+                        flake.fall = -rise * (30 + Math.random() * 45);
                         this.flakes.push(flake);
                     }
                 }
@@ -322,7 +328,7 @@ const world = (() => {
                 const def = sprites.get(id);
                 const sheet = def.anims.idle.sheet;
                 const sprite = this.physics.add.sprite(x, y, sprites.sheetKey(sheet), 0);
-                const scale = id === "hero" ? 1 : (def.scale || 1);
+                const scale = id === "hero" ? 1 : (def.mapScale || def.scale || 1);
                 sprite.setScale(scale).setOrigin(0.5, 1);
                 // Only the feet collide.
                 sprite.body.setSize(20 / scale, 14 / scale).setOffset(sheet.fw / 2 - 10 / scale, sheet.fh - 14 / scale);
@@ -446,10 +452,10 @@ const world = (() => {
                     patch.x += patch.drift * delta / 1000;
                     if (patch.x - patch.displayWidth / 2 > this.physics.world.bounds.width) patch.x = -patch.displayWidth / 2;
                 });
-                // The same few flakes keep falling through whatever part of the map is in view.
+                // The same few flakes keep drifting through whatever part of the map is in view.
                 const view = this.cameras.main.worldView;
                 this.flakes.forEach(flake => {
-                    flake.x = view.x + Phaser.Math.Wrap(flake.x - flake.fall * 0.5 * delta / 1000 - view.x, 0, view.width);
+                    flake.x = view.x + Phaser.Math.Wrap(flake.x - Math.abs(flake.fall) * 0.5 * delta / 1000 - view.x, 0, view.width);
                     flake.y = view.y + Phaser.Math.Wrap(flake.y + flake.fall * delta / 1000 - view.y, 0, view.height);
                 });
                 const now = this.time.now;

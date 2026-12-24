@@ -45,12 +45,12 @@ The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is vers
 
 ## How to play
 
-- **Walking**: the town, the Cave, the Haunted Forest, the Abandoned Mines and the Frozen Peaks are maps you walk around. Move with the arrow keys or WASD, and press `E` or Space to talk, open doors and use things. On a phone, or with a mouse, hold where you want to go and tap things to use them. Touching a monster starts a turn-based fight; you get a moment of safety after it. The Dragon's Lair uses menus for now, and "Town menu" lists everything in town without walking.
+- **Walking**: the town and all five zones are maps you walk around. Move with the arrow keys or WASD, and press `E` or Space to talk, open doors and use things. On a phone, or with a mouse, hold where you want to go and tap things to use them. Touching a monster starts a turn-based fight; you get a moment of safety after it. "Town menu" lists everything in town without walking.
 - Click an action or press its number key (1-9). `M` toggles sound effects, `N` toggles music.
 - **Market**: Blacksmith (weapons, armor, and repairs for worn weapons), Trinket Trader (one accessory with a passive), Apothecary (potions and combat consumables). Higher tiers unlock at levels 4, 8 and 12.
 - **Inventory**: equip, unequip, sell (50% of price, less for worn weapons) and use items. Gear in your pack shows how it compares with what you have equipped, and the Skills list shows what you have unlocked.
 - **Chests, shrines and campfires** on the maps work once, then are ready again after 6 kills. Defeated monsters return after a minute.
-- **Exploring** (zones with menus): about one Explore in five finds something other than a fight — a chest (treasure or a trap), a shrine (healing, or a blessing that starts your next fight at full focus), a campfire (rest or tend your weapon), a travelling merchant, or a gambler's hideout.
+- **Exploring** (the menu version, used only when the maps cannot run): about one Explore in five finds something other than a fight — a chest (treasure or a trap), a shrine (healing, or a blessing that starts your next fight at full focus), a campfire (rest or tend your weapon), a travelling merchant, or a gambler's hideout.
 - **Achievements**: sixteen of them, announced as they unlock.
 - **Loot**: enemies sometimes drop weapons and armor in Fine, Rare or Epic quality (+15%, +30%, +50% power or defense). Every boss drops a Rare or Epic piece the first time it falls.
 - **Inn**: full heal for gold.

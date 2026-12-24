@@ -1,6 +1,6 @@
 // Generates the starting versions of js/maps/*.js.
 //
-//   node scripts/build-maps.js [town] [cave] [forest] [mines] [peaks]
+//   node scripts/build-maps.js [town] [cave] [forest] [mines] [peaks] [lair]
 //
 // The output is Tiled's "JavaScript map" format, so the maps can also be opened and edited in Tiled
 // (https://www.mapeditor.org). Running this script again OVERWRITES such edits for the maps it builds.
@@ -683,8 +683,9 @@ function buildPeaks() {
 
     map.thing("spawn", "start", 9, 43, {}, 2);
     map.thing("spawn", "summit", 49, 6, {}, 2);
+    map.thing("spawn", "lair", 49, 6, {}, 2);
     map.thing("exit", "mines", 9, 41, { action: "zone:mines", spawn: "start", label: "Back to the mines" }, 2, 1);
-    map.thing("exit", "road", 49, 3, { action: "map", spawn: "summit", label: "Into the mountain" }, 2, 1);
+    map.thing("exit", "road", 49, 3, { action: "zone:lair", spawn: "summit", label: "Into the mountain" }, 2, 1);
 
     const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
     event("chest1", "chest", 54, 37, "Open the chest", "chest");
@@ -703,6 +704,122 @@ function buildPeaks() {
     map.save();
 }
 
-const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest, mines: buildMines, peaks: buildPeaks };
+// ---- The Dragon's Lair ----
+
+function buildLair() {
+    const W = 62, H = 50;
+    const map = new GameMap("lair", W, H);
+    const floor = new Area()
+        .rect(4, 40, 14, 7).rect(17, 42, 8, 3)            // the way in
+        .rect(24, 36, 20, 11)                             // the river of fire
+        .rect(43, 39, 14, 8).rect(50, 28, 4, 12)          // drake ledge
+        .rect(38, 20, 20, 10)                             // the cult's chapel
+        .rect(28, 24, 11, 3).rect(6, 22, 23, 9)           // the old camp
+        .rect(10, 13, 4, 10).rect(5, 8, 14, 6)            // bone gallery
+        .rect(18, 9, 9, 3).rect(26, 4, 30, 12);           // the hoard
+    carve(map, floor, (x, col) => 12 + col);
+
+    const small = (x, y, tile) => { map.set("solid", x, y, tile); map.block(x, y); };
+    const tall = (x, y, top, bottom) => { map.set("above1", x, y - 1, top); small(x, y, bottom); };
+    /** Two tiles wide and two high; only the lower row is in the way. */
+    const pair = (x, y, id, cols, tile) => { map.stamp("above1", x, y - 1, [[id, id + 1]], tile); map.stamp("solid", x, y, [[id + cols, id + cols + 1]], tile); map.block(x, y, 2); };
+    const heap = (x, y, id = 268) => pair(x, y, id, 16, M);
+    const boulder = (x, y) => pair(x, y, 763, 32, T);
+    const gargoyle = (x, y) => pair(x, y, 231, 24, C);
+    const pillar = (x, y) => tall(x, y, C(258), C(282));
+    const coffin = (x, y) => tall(x, y, C(70), C(94));
+    const glow = (x, y, size) => map.thing("light", "fire", x, y, { size });
+    const lava = area => {
+        blob(map, "path", area, { edge: 271, hole: 208, cols: 32, tile: T, centers: [367, 368, 369] });
+        area.each((x, y) => map.block(x, y));
+    };
+
+    // The way in
+    map.stamp("detail", 9, 38, [[129], [153]], C); map.open(9, 39);
+    boulder(5, 41); boulder(15, 46); small(4, 46, T(258)); small(17, 40, T(258)); small(13, 40, T(258));
+    lava(new Area().rect(5, 44, 3, 2)); glow(6, 44, 2.2);
+
+    // The river of fire and its bridge
+    lava(new Area().rect(32, 36, 4, 11));
+    [38, 45].forEach(y => glow(33, y, 2.2));
+    map.stamp("above1", 31, 40, [[528, 529, 529, 529, 529, 530]], T);
+    map.stamp("detail", 31, 41, [[560, 561, 561, 561, 561, 562]], T);
+    map.stamp("detail", 31, 42, [[592, 593, 593, 593, 593, 594]], T);
+    map.open(31, 41, 6, 1);
+    boulder(25, 37); boulder(41, 37); boulder(27, 46); small(30, 36, T(258)); small(38, 46, T(258)); small(24, 46, T(258));
+
+    // Drake ledge
+    lava(new Area().rect(46, 43, 4, 3)); glow(47, 44, 2.4);
+    boulder(55, 40); boulder(44, 46); small(56, 43, T(258)); small(52, 46, T(258));
+
+    // The cult's chapel: a paved floor, the circle, and an altar to the Dragon
+    for (let y = 21; y < 29; y++) for (let x = 40; x < 56; x++) map.set("path", x, y, C(random() < 0.1 ? 315 : 217));
+    map.stamp("detail", 46, 24, [[294, 295, 296], [318, 319, 320]], C);
+    map.stamp("above1", 46, 20, [[329, 330, 331]], C);
+    map.stamp("solid", 46, 21, [[353, 354, 355], [377, 378, 379]], C); map.block(46, 21, 3, 2);
+    [[44, 22], [50, 22]].forEach(([x, y]) => { small(x, y, O(628)); map.set("above1", x, y - 1, O(596)); glow(x, y, 1.6); });
+    [41, 54].forEach(x => { pillar(x, 22); pillar(x, 25); pillar(x, 28); });
+    [39, 56].forEach(x => { coffin(x, 23); coffin(x, 26); });
+
+    // The old camp, where the last expedition stopped
+    lava(new Area().rect(21, 28, 5, 3)); glow(23, 29, 2.6);
+    small(7, 23, B(447)); small(8, 23, B(479)); tall(27, 23, B(285), B(317)); boulder(6, 30); boulder(17, 23); small(19, 30, T(258));
+    map.stamp("above1", 24, 22, [[526, 527, 528]], B);
+    map.stamp("above1", 23, 23, [[557, 558, 559, 560]], B);
+    map.stamp("solid", 23, 24, [[589, 590, 591, 592]], B);
+    map.stamp("solid", 23, 25, [[621, 622, 623, 624], [653, 654, 655, 656]], B); map.block(23, 24, 4, 3);
+    map.stamp("detail", 15, 20, [[128], [152]], C);
+
+    // Bone gallery
+    [[6, 10], [9, 9], [8, 12], [12, 11], [16, 13], [15, 9]].forEach(([x, y]) => map.set("detail", x, y, C(71)));
+    [[7, 9], [13, 9], [17, 11]].forEach(([x, y]) => map.set("detail", x, y, C(95)));
+    small(5, 8, T(258)); small(18, 13, T(258)); boulder(8, 14 - 1); pillar(18, 8);
+
+    // The hoard: guarded steps, moats of fire and more gold than any kingdom
+    gargoyle(28, 8); gargoyle(28, 13);
+    lava(new Area().rect(33, 4, 5, 3)); lava(new Area().rect(33, 13, 5, 3)); lava(new Area().rect(51, 10, 4, 5));
+    glow(35, 6, 2.6); glow(35, 15, 2.6); glow(52, 13, 2.8);
+    [[39, 5], [52, 7], [46, 5], [50, 6], [48, 8], [40, 14], [44, 14], [48, 14], [50, 9]].forEach(([x, y], i) => heap(x, y, i % 4 === 1 ? 366 : 268));
+    [[44, 5, 430], [38, 8, 428], [47, 12, 429], [42, 15, 429], [46, 7, 428]].forEach(([x, y, id]) => map.set("detail", x, y, M(id)));
+    [[37, 11], [41, 12], [45, 13], [49, 11], [39, 7]].forEach(([x, y]) => map.set("detail", x, y, C(y % 2 ? 71 : 95)));
+    map.set("detail", 48, 11, M(222)); map.set("detail", 38, 13, M(222));
+    for (let i = 0; i < 60; i++) {
+        const x = 37 + Math.floor(random() * 14), y = 4 + Math.floor(random() * 12);
+        if (["path", "solid", "detail", "collision", "above1"].some(l => map.get(l, x, y))) continue;
+        map.set("detail", x, y, M(pick([412, 413, 396, 397])));
+    }
+    glow(43, 8, 2.6);
+    map.block(41, 8, 5, 2);                               // the Dragon's bulk
+    map.stamp("detail", 54, 2, [[129], [153]], C); map.open(54, 3);
+
+    for (let i = 0; i < 80; i++) {
+        const x = Math.floor(random() * W), y = Math.floor(random() * H);
+        if (!floor.has(x, y) || ["path", "solid", "detail", "collision", "above1"].some(l => map.get(l, x, y))) continue;
+        map.set("detail", x, y, random() < 0.7 ? T(pick([210, 242])) : M(pick([400, 401])));
+    }
+
+    map.thing("spawn", "start", 9, 42);
+    map.thing("spawn", "hoard", 54, 6);
+    map.thing("exit", "peaks", 9, 39, { action: "zone:peaks", spawn: "start", label: "Out into the snow" });
+    map.thing("exit", "road", 54, 3, { action: "map", spawn: "hoard", label: "Daylight" });
+
+    const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
+    event("chest1", "chest", 55, 45, "Open the chest", "chest");
+    event("chest2", "chest", 27, 29, "Open the chest", "chest");
+    event("chest3", "chest", 6, 13, "Open the chest", "chest");
+    event("campfire", "campfire", 20, 25, "Sit by the campfire", "campfire");
+    event("shrine", "shrine", 9, 28, "Approach the shrine", "shrine");
+    event("merchant", "merchant", 14, 25, "Talk to the peddler", "peddler");
+    event("hideout", "hideout", 15, 21, "Slip into the crack");
+
+    const foe = (monster, x, y) => map.thing("monster", monster, x, y, { monster });
+    [["drake", 21, 43], ["drake", 28, 40], ["cultist", 39, 39], ["drake", 40, 44], ["drake", 52, 42], ["cultist", 52, 33], ["cultist", 44, 26],
+        ["cultist", 52, 27], ["cultist", 50, 24], ["cultist", 33, 25], ["drake", 13, 29], ["drake", 12, 17], ["cultist", 14, 11], ["drake", 23, 10],
+        ["drake", 31, 10]].forEach(([id, x, y]) => foe(id, x, y));
+    map.thing("boss", "dragon", 43, 9, { monster: "dragon" });
+    map.save();
+}
+
+const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest, mines: buildMines, peaks: buildPeaks, lair: buildLair };
 const wanted = process.argv.slice(2);
 (wanted.length ? wanted : Object.keys(BUILDERS)).forEach(name => { seed = 7; BUILDERS[name](); });
