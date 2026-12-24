@@ -12,11 +12,12 @@ const world = (() => {
     const LEASH = 230;              // and gives up this far from home
     const RESPAWN_MS = 60000;
     const GRACE_MS = 2500;          // safe moment after arriving, fleeing or winning
-    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50 };
-    // A colour laid over a whole map, and optionally patches of drifting fog or a lamp the hero carries.
-    const MOODS = { forest: { color: 0x0c1638, alpha: 0.5, fog: 16 }, mines: { color: 0x080510, alpha: 0.48, lamp: true } };
+    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50, ice_wraith: 90, frost_giant: 60, harpy: 125 };
+    // A colour laid over a whole map, and optionally patches of drifting fog,
+    // a lamp the hero carries, or falling snow.
+    const MOODS = { forest: { color: 0x0c1638, alpha: 0.5, fog: 16 }, mines: { color: 0x080510, alpha: 0.48, lamp: true }, peaks: { color: 0x2a4a80, alpha: 0.24, fog: 8, snow: 90 } };
     const calm = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const TILESETS = ["terrain", "build", "objects", "cavern", "forest", "mine"];
+    const TILESETS = ["terrain", "build", "objects", "cavern", "forest", "mine", "snow"];
     const PROPS = {
         chest: { file: "build", frames: [719], used: 751 },
         campfire: { file: "forest", frames: [81, 82, 83], used: 80 },
@@ -296,9 +297,18 @@ const world = (() => {
 
             setMood(mood, width, height) {
                 this.fog = [];
+                this.flakes = [];
                 this.lamp = mood && mood.lamp ? this.glow(0, 0, 2) : null;
                 if (!mood) return;
                 this.add.rectangle(0, 0, width, height, mood.color, mood.alpha).setOrigin(0).setDepth(150000);
+                if (mood.snow && !calm) {
+                    if (!this.textures.exists("flake")) this.textures.addCanvas("flake", haze(8, 8, "255,255,255", 1));
+                    for (let i = 0; i < mood.snow; i++) {
+                        const flake = this.add.image(Math.random() * width, Math.random() * height, "flake").setScale(0.4 + Math.random() * 0.6).setDepth(150003);
+                        flake.fall = 30 + Math.random() * 45;
+                        this.flakes.push(flake);
+                    }
+                }
                 if (!mood.fog) return;
                 if (!this.textures.exists("fog")) this.textures.addCanvas("fog", haze(128, 64, "200,215,235", 0.3));
                 for (let i = 0; i < mood.fog; i++) {
@@ -336,7 +346,7 @@ const world = (() => {
                     sign.x = Phaser.Math.Clamp(sign.x, half, this.physics.world.bounds.width - half);
                 };
                 if (t.type === "spawn") { this.spawns[t.name] = t; return; }
-                if (t.type === "light") { this.glow(t.x, t.y - 16, 1.6); return; }
+                if (t.type === "light") { this.glow(t.x, t.y - 16, t.size || 1.6); return; }
                 if (t.type === "exit") { this.exits.push(t); label(t.label, t.top - 4); return; }
                 if (t.type === "monster") {
                     const foe = { monster: t.monster, homeX: t.x, homeY: t.y, sprite: this.actor(t.monster, t.x, t.y), dead: false, nextThought: 0 };
@@ -435,6 +445,12 @@ const world = (() => {
                 this.fog.forEach(patch => {
                     patch.x += patch.drift * delta / 1000;
                     if (patch.x - patch.displayWidth / 2 > this.physics.world.bounds.width) patch.x = -patch.displayWidth / 2;
+                });
+                // The same few flakes keep falling through whatever part of the map is in view.
+                const view = this.cameras.main.worldView;
+                this.flakes.forEach(flake => {
+                    flake.x = view.x + Phaser.Math.Wrap(flake.x - flake.fall * 0.5 * delta / 1000 - view.x, 0, view.width);
+                    flake.y = view.y + Phaser.Math.Wrap(flake.y + flake.fall * delta / 1000 - view.y, 0, view.height);
                 });
                 const now = this.time.now;
                 this.moveHero();

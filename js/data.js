@@ -200,6 +200,8 @@ const CREDITS = [
     ["Terrain, buildings and objects", "LPC Tile Atlas and Atlas2 by Adrix89, combining work by Lanea Zimmerman, Casper Nilsson, Daniel Eddeland, Johann Charlot, Skyler Robert Colladay, Barbara Rivera, Chris Phillips, Leo Villeveygoux, Mark Weyer and many others, all listed in the files beside the images", "CC-BY-SA 3.0"],
     ["Forest and cavern tiles", "Tuomo Untinen (Reemax), with Lanea Zimmerman, Hyptosis, Johann C, Manuel Riecke, William Thompson, Daniel Eddeland and Johannes Sjölund", "CC-BY-SA 3.0"],
     ["Mine objects", "\"[LPC] Mine\" by bluecarrot16, Lanea Zimmerman (Sharm), Ivan Voirol and Reemax", "CC-BY 4.0"],
+    ["Snow, ice and mountains", "\"[LPC] Terrains\" and \"[LPC] Mountains\" by bluecarrot16, combining work by Lanea Zimmerman (Sharm), Daniel Eddeland, Jetrel, Zabin, Hyptosis, Casper Nilsson, Buko Studios, ZaPaper, ElizaWy, Rayane Félix and others, all listed in the files beside the images", "CC-BY-SA 3.0"],
+    ["Snowy pines and mountain hut", "Demetrius, \"LPC Winter Tiles\"", "CC-BY 3.0"],
     ["Slime, bat and ghost", "Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16; death animations by pvigier", "CC-BY-SA 3.0"],
     ["Wild boar and boarman", "BenCreating, based on work by Daniel Eddeland (daneeklu) and the LPC wolf", "CC-BY-SA 3.0"],
     ["Drakes", "Nila122, \"Drakes and lizardfolk\"", "CC-BY-SA 3.0"],
@@ -252,7 +254,7 @@ const ZONES = [
         boss: "mine_overseer"
     },
     {
-        id: "peaks", name: "Frozen Peaks", minLevel: 12,
+        id: "peaks", name: "Frozen Peaks", minLevel: 12, map: "peaks",
         desc: "Wind that cuts like glass. Giants stride between the drifts and wraiths ride the blizzard.",
         enemies: [{ id: "ice_wraith", weight: 4 }, { id: "frost_giant", weight: 3 }, { id: "harpy", weight: 4 }],
         boss: "wyvern"

@@ -367,7 +367,7 @@ const battlers = (() => {
         cave: { wall: { sheet: "cavern", cols: 24, rows: [[13], [37], [61]] }, floor: { sheet: "terrain", cols: 32, rows: ROCK } },
         forest: { wall: { sheet: "forest", cols: 16, rows: [[98, 99], [114, 115], [112, 113]] }, under: 118, floor: { sheet: "terrain", cols: 32, rows: [[118, 181, 118, 182], [118, 118, 183, 118]] } },
         mines: { wall: { sheet: "cavern", cols: 24, rows: [[15, 16, 17], [39, 40, 41], [63, 64, 65]] }, floor: { sheet: "terrain", cols: 32, rows: ROCK } },
-        peaks: { wall: { sheet: "cavern", cols: 24, rows: [[19], [43], [67]] }, floor: { sheet: "terrain", cols: 32, rows: [[348]] } },
+        peaks: { wall: { sheet: "snow", cols: 16, rows: [[33], [49], [65]] }, under: 51, floor: { sheet: "snow", cols: 16, rows: [[51, 52, 53, 54], [53, 51, 54, 52]] } },
         lair: { wall: { sheet: "cavern", cols: 24, rows: [[13], [37], [61]] }, floor: { sheet: "terrain", cols: 32, rows: [[367, 368, 369], ...ROCK, ...ROCK, ...ROCK, ...ROCK] } }
     };
     let arenaShown = null;

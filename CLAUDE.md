@@ -1,6 +1,6 @@
 # Dragon's Reckoning
 
-A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an Android app with Capacitor. No bundler or build step. The one library is Phaser 3.90, vendored in `js/vendor/` and used only to draw the walkable maps (the npm packages are only Capacitor tooling). Town, the Cave, the Haunted Forest and the Abandoned Mines are walkable; the other two zones still use text screens. Fights are turn-based everywhere, by the user's choice. [README.md](README.md) has the player-facing rules and numbers; keep it in step when mechanics change.
+A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an Android app with Capacitor. No bundler or build step. The one library is Phaser 3.90, vendored in `js/vendor/` and used only to draw the walkable maps (the npm packages are only Capacitor tooling). Town, the Cave, the Haunted Forest, the Abandoned Mines and the Frozen Peaks are walkable; the Dragon's Lair still uses text screens. Fights are turn-based everywhere, by the user's choice. [README.md](README.md) has the player-facing rules and numbers; keep it in step when mechanics change.
 
 ## Rules
 
@@ -11,7 +11,7 @@ A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an A
 ```bash
 npm test               # smoke test, needs only Node; run after every change to js/
 npm start              # npx serve . (opening index.html directly also works)
-node scripts/build-maps.js [town] [cave] [forest] [mines]   # regenerates js/maps/*.js, OVERWRITING edits made in Tiled
+node scripts/build-maps.js [town] [cave] [forest] [mines] [peaks]   # regenerates js/maps/*.js, OVERWRITING edits made in Tiled
 
 # Only when the user asks for an APK (see Rules):
 npm run android:sync   # copy the game into www/, then into android/
@@ -54,7 +54,7 @@ After changing state, call `render()` (HUD and battle stage), then re-call the s
 - Reaching something calls `runWorldAction("verb:id")` in `main.js` (`shop`, `inn`, `bounties`, `map`, `town`, `zone`, `talk`, `boss`). Touching a monster calls `startBattle`. After a fight or a screen, `world.enter()` brings the map back as it was left.
 - Maps are in Tiled's JavaScript format. Tile layers: ground, path, detail, solid (under the hero), above1-3 (over the hero), collision (any tile blocks). Objects in `things` have type spawn, exit, door, npc, monster, event, boss or light. An exit to another map arrives at the spawn named after the map being left, or at `start`.
 - Chests, shrines and campfires are recorded in `player.eventsUsed` and refill after `EVENT_REFILL_KILLS` kills (`eventReady`, `markEventUsed`).
-- `MOODS` in `world.js` gives a map a colour tint, drifting fog or a lamp for the hero; `CHASE_SPEED` sets how fast each monster chases.
+- `MOODS` in `world.js` gives a map a colour tint, drifting fog, falling snow or a lamp for the hero; `CHASE_SPEED` sets how fast each monster chases.
 - Never read sheet pixels back (`getImageData`, WebGL textures from files): on `file://` the images taint the canvas. `world.js` uses Phaser's canvas renderer there for that reason.
 - `world.debug()` gives the scene and hero for poking about in the browser console.
 

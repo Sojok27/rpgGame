@@ -1,6 +1,6 @@
 // Generates the starting versions of js/maps/*.js.
 //
-//   node scripts/build-maps.js [town] [cave] [forest] [mines]
+//   node scripts/build-maps.js [town] [cave] [forest] [mines] [peaks]
 //
 // The output is Tiled's "JavaScript map" format, so the maps can also be opened and edited in Tiled
 // (https://www.mapeditor.org). Running this script again OVERWRITES such edits for the maps it builds.
@@ -17,7 +17,8 @@ const TILESETS = [
     { name: "objects", width: 1024, height: 1024 },
     { name: "cavern", width: 768, height: 512 },
     { name: "forest", width: 512, height: 512 },
-    { name: "mine", width: 512, height: 1024 }
+    { name: "mine", width: 512, height: 1024 },
+    { name: "snow", width: 512, height: 384 }
 ];
 let gid = 1;
 TILESETS.forEach(t => { t.first = gid; t.columns = t.width / 32; t.count = t.columns * t.height / 32; gid += t.count; });
@@ -29,6 +30,7 @@ const O = id => first("objects") + id;
 const C = id => first("cavern") + id;
 const F = id => first("forest") + id;
 const M = id => first("mine") + id;
+const S = id => first("snow") + id;
 const BLOCK = C(111);
 
 const LAYERS = ["ground", "path", "detail", "solid", "above1", "above2", "above3", "collision"];
@@ -534,8 +536,9 @@ function buildMines() {
 
     map.thing("spawn", "start", 10, 8);
     map.thing("spawn", "east", 54, 38);
+    map.thing("spawn", "peaks", 54, 38);
     map.thing("exit", "forest", 10, 5, { action: "zone:forest", spawn: "start", label: "Back to the forest" });
-    map.thing("exit", "road", 54, 35, { action: "map", spawn: "east", label: "Daylight" });
+    map.thing("exit", "road", 54, 35, { action: "zone:peaks", spawn: "east", label: "To the peaks" });
 
     const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
     event("chest1", "chest", 5, 28, "Open the chest", "chest");
@@ -554,6 +557,152 @@ function buildMines() {
     map.save();
 }
 
-const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest, mines: buildMines };
+// ---- The Frozen Peaks ----
+
+/**
+ * Snowy ground cut into the mountainside. Everything that is not floor is a higher, snow-capped
+ * ledge whose rock face shows in the three rows above the floor. Leave at least four rows between
+ * two floors one above the other, and two columns between floors side by side.
+ */
+function cliffs(map, floor) {
+    const isFloor = (x, y) => floor.has(x, y);
+    const faceRow = (x, y) => {
+        if (isFloor(x, y)) return -1;
+        for (let k = 1; k <= 3; k++) if (isFloor(x, y + k)) return 3 - k;
+        return -1;
+    };
+    const isTop = (x, y) => !isFloor(x, y) && faceRow(x, y) < 0;
+
+    for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+            map.set("ground", x, y, S(pick([51, 52, 53, 54])));
+            if (isFloor(x, y)) continue;
+            map.block(x, y);
+            const row = faceRow(x, y);
+            if (row >= 0) {
+                map.set("path", x, y, S(33 + row * 16 + (isFloor(x - 1, y) ? -1 : isFloor(x + 1, y) ? 1 : 0)));
+                continue;
+            }
+            const n = !isTop(x, y - 1), w = !isTop(x - 1, y), e = !isTop(x + 1, y);
+            let id = 17 + (n ? -16 : 0) + (w ? -1 : e ? 1 : 0);
+            if (!n && !w && !e) {
+                if (!isTop(x + 1, y - 1)) id = 35;
+                else if (!isTop(x - 1, y - 1)) id = 37;
+            }
+            // Where a ledge runs past a rock face, the face carries on behind the ledge's rim.
+            const beside = Math.max(faceRow(x - 1, y), faceRow(x + 1, y));
+            if (beside >= 0) map.set("path", x, y, S(33 + beside * 16));
+            map.set("detail", x, y, S(id));
+        }
+    }
+    return isTop;
+}
+
+function buildPeaks() {
+    const W = 60, H = 52;
+    const map = new GameMap("peaks", W, H);
+    const floor = new Area()
+        .rect(5, 42, 14, 7).rect(18, 44, 8, 3)            // the mine's mouth
+        .rect(25, 38, 22, 11).rect(46, 42, 5, 3)          // frozen lake
+        .rect(50, 36, 6, 11)                              // wraiths' corner
+        .rect(42, 30, 4, 9)
+        .rect(34, 24, 21, 7)                              // the refuge
+        .rect(20, 20, 15, 10)                             // the crevasse
+        .rect(4, 20, 17, 14)                              // giants' field
+        .rect(8, 11, 4, 10).rect(4, 4, 14, 8)             // harpy roost
+        .rect(17, 7, 9, 3).rect(25, 4, 30, 12);           // the summit
+    const isTop = cliffs(map, floor);
+
+    const small = (x, y, tile) => { map.set("solid", x, y, tile); map.block(x, y); };
+    const tall = (x, y, top, bottom) => { map.set("above1", x, y - 1, top); small(x, y, bottom); };
+    const boulder = (x, y) => { map.stamp("above1", x, y - 1, [[763, 764]], T); map.stamp("solid", x, y, [[795, 796]], T); map.block(x, y, 2); };
+    const drift = (x, y) => { map.stamp("above1", x, y - 1, [[11, 12]], S); map.stamp("solid", x, y, [[27, 28]], S); map.block(x, y, 2); };
+    // Each is given by the cell its trunk stands on.
+    const bigPine = (x, y) => tree(map, x - 1, y - 3, [128, 144, 160, 176].map(id => [id, id + 1, id + 2]), S, [1]);
+    const pineTree = (x, y) => tree(map, x - 1, y - 3, [131, 147, 163, 179].map(id => [id, id + 1, id + 2]), S, [1]);
+    const youngPine = (x, y) => tree(map, x, y - 1, [[134, 135], [150, 151]], S, [0, 1]);
+
+    // The trail
+    const trail = new Area()
+        .rect(9, 42, 2, 4).rect(9, 44, 18, 2)
+        .rect(26, 44, 3, 2).rect(27, 39, 2, 7).rect(27, 38, 18, 2)
+        .rect(43, 26, 2, 14).rect(28, 25, 17, 2)
+        .rect(9, 25, 17, 2).rect(9, 8, 2, 19).rect(9, 7, 22, 2).rect(29, 7, 2, 5).rect(29, 10, 21, 2).rect(49, 4, 2, 8);
+    blob(map, "path", trail, { edge: 89, hole: 92, cols: 16, tile: S, centers: [124, 125, 126] });
+
+    // Frozen lake: the shore belongs to the snow around it
+    const lake = new Area().rect(31, 42, 11, 5).rect(33, 41, 7, 7);
+    const shore = new Area();
+    lake.each((x, y) => shore.rect(x - 1, y - 1, 3, 3));
+    lake.each((x, y) => { shore.cells.delete(`${x},${y}`); map.set("ground", x, y, S(random() < 0.12 ? pick([119, 120]) : pick([115, 116, 117, 118]))); });
+    blob(map, "ground", { each: fn => shore.each(fn), has: (x, y) => !lake.has(x, y) }, { edge: 80, hole: 83, cols: 16, tile: S });
+    [[34, 42, 85], [38, 45, 101], [40, 43, 101]].forEach(([x, y, id]) => small(x, y, S(id)));
+
+    // The crevasse and its bridge
+    const gap = new Area().rect(26, 20, 2, 10);
+    gap.each((x, y) => { map.set("ground", x, y, S(13)); map.block(x, y); map.set("detail", x, y, 0); });
+    for (let y = 20; y < 30; y++) { [[25, 19], [28, 21]].forEach(([x, id]) => { map.set("ground", x, y, S(13)); map.set("path", x, y, S(id)); }); }
+    map.stamp("above1", 25, 24, [[528, 529, 529, 530]], T);
+    map.stamp("detail", 25, 25, [[560, 561, 561, 562]], T);
+    map.stamp("detail", 25, 26, [[592, 593, 593, 594]], T);
+    map.open(25, 25, 4, 1);
+
+    // The mine's mouth, the way on to the lair, and the gambler's den
+    map.stamp("detail", 9, 39, [[6, 7], [22, 23], [38, 39]], S); map.open(9, 41, 2, 1);
+    map.stamp("detail", 49, 1, [[6, 7], [22, 23], [38, 39]], S); map.open(49, 3, 2, 1);
+    map.stamp("detail", 17, 18, [[8], [24]], S);
+
+    // The refuge: a stone hut with its lamp lit
+    map.stamp("above1", 47, 22, [[137, 138, 138, 139]], S);
+    map.stamp("solid", 47, 23, [[153, 154, 154, 155], [169, 170, 170, 171], [185, 186, 186, 187]], S); map.block(47, 23, 4, 3);
+    map.stamp("above2", 48, 24, [[291], [323]], B);
+    map.stamp("above2", 49, 24, [[296], [328]], B);
+    map.thing("light", "window", 49, 25, { size: 0.7 });
+    small(51, 25, B(447)); tall(46, 25, B(285), B(317));
+
+    // Rocks and old bones
+    boulder(5, 43); boulder(16, 48); boulder(25, 48); drift(45, 48); drift(51, 37); drift(54, 46); boulder(35, 30); boulder(53, 30);
+    boulder(21, 21); boulder(32, 29); boulder(5, 21); boulder(17, 32); boulder(4, 33); drift(14, 23);
+    drift(5, 5); boulder(15, 5); boulder(26, 5); boulder(36, 14); boulder(52, 14); drift(26, 15);
+    [[7, 29], [13, 31], [16, 22], [6, 9], [14, 10], [38, 7], [42, 13], [46, 6], [33, 13], [53, 40]].forEach(([x, y]) => map.set("detail", x, y, C(71)));
+    [[10, 32], [41, 6], [35, 8], [53, 44]].forEach(([x, y]) => map.set("detail", x, y, C(95)));
+
+    // Trees on the lower slopes, thinning out toward the top
+    pineTree(7, 48); youngPine(12, 48); bigPine(46, 41); youngPine(28, 48); pineTree(30, 41); youngPine(43, 48); pineTree(36, 28); youngPine(23, 29); youngPine(38, 26);
+    for (let i = 0; i < 700; i++) {
+        const x = 1 + Math.floor(random() * (W - 3)), y = 3 + Math.floor(random() * (H - 3));
+        if (random() > (y - 8) / 34) continue;
+        const clear = [-1, 0, 1].every(dx => isTop(x + dx, y) && isTop(x + dx, y - 1) && !map.get("solid", x + dx, y) && !map.get("above1", x + dx, y));
+        if (clear) pick([bigPine, pineTree, pineTree, youngPine])(x, y);
+    }
+    for (let i = 0; i < 160; i++) {
+        const x = Math.floor(random() * W), y = Math.floor(random() * H);
+        if (!floor.has(x, y) || lake.has(x, y) || ["path", "solid", "detail", "collision", "above1"].some(l => map.get(l, x, y))) continue;
+        map.set("detail", x, y, S(y > 34 && random() < 0.4 ? pick([140, 141, 156, 157]) : pick([94, 110])));
+    }
+
+    map.thing("spawn", "start", 9, 43, {}, 2);
+    map.thing("spawn", "summit", 49, 6, {}, 2);
+    map.thing("exit", "mines", 9, 41, { action: "zone:mines", spawn: "start", label: "Back to the mines" }, 2, 1);
+    map.thing("exit", "road", 49, 3, { action: "map", spawn: "summit", label: "Into the mountain" }, 2, 1);
+
+    const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
+    event("chest1", "chest", 54, 37, "Open the chest", "chest");
+    event("chest2", "chest", 5, 31, "Open the chest", "chest");
+    event("chest3", "chest", 16, 11, "Open the chest", "chest");
+    event("campfire", "campfire", 47, 28, "Sit by the campfire", "campfire");
+    event("shrine", "shrine", 28, 14, "Approach the shrine", "shrine");
+    event("merchant", "merchant", 51, 28, "Talk to the peddler", "peddler");
+    event("hideout", "hideout", 17, 19, "Squeeze into the cleft");
+
+    const foe = (monster, x, y) => map.thing("monster", monster, x, y, { monster });
+    [["ice_wraith", 21, 45], ["ice_wraith", 36, 40], ["harpy", 40, 47], ["ice_wraith", 53, 42], ["ice_wraith", 52, 45], ["frost_giant", 43, 33],
+        ["harpy", 38, 28], ["ice_wraith", 31, 22], ["frost_giant", 22, 27], ["frost_giant", 13, 28], ["frost_giant", 8, 23], ["harpy", 10, 15],
+        ["harpy", 7, 7], ["harpy", 14, 7], ["ice_wraith", 28, 11], ["frost_giant", 35, 11]].forEach(([id, x, y]) => foe(id, x, y));
+    map.thing("boss", "wyvern", 44, 9, { monster: "wyvern" });
+    map.save();
+}
+
+const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest, mines: buildMines, peaks: buildPeaks };
 const wanted = process.argv.slice(2);
 (wanted.length ? wanted : Object.keys(BUILDERS)).forEach(name => { seed = 7; BUILDERS[name](); });

@@ -2,7 +2,7 @@
 
 The game's sprites and tiles come from [OpenGameArt](https://opengameart.org) and are shared under the licences below. The in-game Credits screen (`CREDITS` in `js/data.js`) shows the same list; keep the two in step. Pages are at `https://opengameart.org/content/<page>`.
 
-**Changes made for this game:** files were renamed; clothing layers are combined and tinted while the game runs; some monsters are recoloured. Art under CC-BY-SA stays under CC-BY-SA, including these changes.
+**Changes made for this game:** files were renamed; clothing layers are combined and tinted while the game runs; some monsters are recoloured; `tiles/snow.png` gathers pieces of three packs on one sheet, with a middle section added to the hut. Art under CC-BY-SA stays under CC-BY-SA, including these changes.
 
 | Files | Page | Credit | Licence used |
 | --- | --- | --- | --- |
@@ -12,6 +12,8 @@ The game's sprites and tiles come from [OpenGameArt](https://opengameart.org) an
 | `tiles/forest.png` | lpc-forest-tiles | Tuomo Untinen (Reemax) and others, listed in `licences/forest-tiles.txt` | CC-BY-SA 3.0 |
 | `tiles/cavern.png` | lpc-cavern-and-ruin-tiles | Tuomo Untinen (Reemax) and others, listed in `licences/cavern-tiles.txt` | CC-BY-SA 3.0 |
 | `tiles/mine.png` | lpc-mine | "[LPC] Mine" by bluecarrot16, Lanea Zimmerman (Sharm) and Ivan Voirol; weapons by Reemax; see `licences/mine-tiles.txt` | CC-BY 4.0 |
+| `tiles/snow.png`: snow, ice, cliffs, caves, rocks | lpc-terrains, lpc-mountains | bluecarrot16, combining many artists; all listed in `licences/snow-terrain.txt` and `licences/snow-mountains.txt` | CC-BY-SA 3.0 |
+| `tiles/snow.png`: pines, hut, dry grass | lpc-winter-tiles | Demetrius | CC-BY 3.0 |
 | `sprites/monsters/slime*`, `bat`, `ghost*` | lpc-monsters, lpc-monster-death-animations | Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16; death animations by pvigier | CC-BY-SA 3.0 |
 | `sprites/monsters/boar-*` | lpc-wild-boar | BenCreating, based on work by Daniel Eddeland (daneeklu) | CC-BY-SA 3.0 |
 | `sprites/monsters/boarman-*` | lpc-boarman | BenCreating | CC-BY-SA 3.0 |
