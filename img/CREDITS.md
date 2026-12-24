@@ -11,6 +11,7 @@ The game's sprites and tiles come from [OpenGameArt](https://opengameart.org) an
 | `tiles/terrain.png`, `tiles/build.png`, `tiles/objects.png` | lpc-tile-atlas, lpc-tile-atlas2 | Adrix89, combining many artists; all listed in `licences/tile-atlas.txt` and `licences/tile-atlas2.txt` | CC-BY-SA 3.0 |
 | `tiles/forest.png` | lpc-forest-tiles | Tuomo Untinen (Reemax) and others, listed in `licences/forest-tiles.txt` | CC-BY-SA 3.0 |
 | `tiles/cavern.png` | lpc-cavern-and-ruin-tiles | Tuomo Untinen (Reemax) and others, listed in `licences/cavern-tiles.txt` | CC-BY-SA 3.0 |
+| `tiles/mine.png` | lpc-mine | "[LPC] Mine" by bluecarrot16, Lanea Zimmerman (Sharm) and Ivan Voirol; weapons by Reemax; see `licences/mine-tiles.txt` | CC-BY 4.0 |
 | `sprites/monsters/slime*`, `bat`, `ghost*` | lpc-monsters, lpc-monster-death-animations | Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16; death animations by pvigier | CC-BY-SA 3.0 |
 | `sprites/monsters/boar-*` | lpc-wild-boar | BenCreating, based on work by Daniel Eddeland (daneeklu) | CC-BY-SA 3.0 |
 | `sprites/monsters/boarman-*` | lpc-boarman | BenCreating | CC-BY-SA 3.0 |
@@ -19,6 +20,6 @@ The game's sprites and tiles come from [OpenGameArt](https://opengameart.org) an
 | `sprites/monsters/dragon` | red-dragon | ZaPaper, for Buko Studios | CC-BY 3.0 |
 | `sprites/monsters/wyvern`, `whelp` | flying-dragon-rework | ZaPaper; rework by AntumDeluge (Jordan Irwin) | CC-BY 3.0 |
 
-Licence texts: [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Licence texts: [CC-BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The walkable maps are drawn with [Phaser 3](https://phaser.io), MIT licence (`js/vendor/phaser-LICENSE.md`). `hero.svg`, `death.svg` and `victory.svg` were made for this game.

@@ -1,6 +1,6 @@
 # Dragon's Reckoning
 
-A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an Android app with Capacitor. No bundler or build step. The one library is Phaser 3.90, vendored in `js/vendor/` and used only to draw the walkable maps (the npm packages are only Capacitor tooling). Town, the Cave and the Haunted Forest are walkable; the other three zones still use text screens. Fights are turn-based everywhere, by the user's choice. [README.md](README.md) has the player-facing rules and numbers; keep it in step when mechanics change.
+A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an Android app with Capacitor. No bundler or build step. The one library is Phaser 3.90, vendored in `js/vendor/` and used only to draw the walkable maps (the npm packages are only Capacitor tooling). Town, the Cave, the Haunted Forest and the Abandoned Mines are walkable; the other two zones still use text screens. Fights are turn-based everywhere, by the user's choice. [README.md](README.md) has the player-facing rules and numbers; keep it in step when mechanics change.
 
 ## Rules
 
@@ -11,7 +11,7 @@ A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an A
 ```bash
 npm test               # smoke test, needs only Node; run after every change to js/
 npm start              # npx serve . (opening index.html directly also works)
-node scripts/build-maps.js [town] [cave] [forest]   # regenerates js/maps/*.js, OVERWRITING edits made in Tiled
+node scripts/build-maps.js [town] [cave] [forest] [mines]   # regenerates js/maps/*.js, OVERWRITING edits made in Tiled
 
 # Only when the user asks for an APK (see Rules):
 npm run android:sync   # copy the game into www/, then into android/
@@ -52,9 +52,9 @@ After changing state, call `render()` (HUD and battle stage), then re-call the s
 - `world.enter(name)` shows a map, or returns `false` when it cannot (in the tests, or if Phaser is missing); callers then fall back to the text menu. Keep both paths working: `town()` / `townMenu()`, and the text half of `zoneScreen()`.
 - `setActions()` means "a new screen", so it hides the map through `world.pause()`. `drawActions()` only redraws the buttons; only `world.js` should use it.
 - Reaching something calls `runWorldAction("verb:id")` in `main.js` (`shop`, `inn`, `bounties`, `map`, `town`, `zone`, `talk`, `boss`). Touching a monster calls `startBattle`. After a fight or a screen, `world.enter()` brings the map back as it was left.
-- Maps are in Tiled's JavaScript format. Tile layers: ground, path, detail, solid (under the hero), above1-3 (over the hero), collision (any tile blocks). Objects in `things` have type spawn, exit, door, npc, monster, event or boss.
+- Maps are in Tiled's JavaScript format. Tile layers: ground, path, detail, solid (under the hero), above1-3 (over the hero), collision (any tile blocks). Objects in `things` have type spawn, exit, door, npc, monster, event, boss or light. An exit to another map arrives at the spawn named after the map being left, or at `start`.
 - Chests, shrines and campfires are recorded in `player.eventsUsed` and refill after `EVENT_REFILL_KILLS` kills (`eventReady`, `markEventUsed`).
-- `MOODS` in `world.js` gives a map a colour tint and drifting fog; `CHASE_SPEED` sets how fast each monster chases.
+- `MOODS` in `world.js` gives a map a colour tint, drifting fog or a lamp for the hero; `CHASE_SPEED` sets how fast each monster chases.
 - Never read sheet pixels back (`getImageData`, WebGL textures from files): on `file://` the images taint the canvas. `world.js` uses Phaser's canvas renderer there for that reason.
 - `world.debug()` gives the scene and hero for poking about in the browser console.
 
@@ -111,4 +111,4 @@ The stub accepts any DOM call and runs timers immediately, so the test cannot ca
 
 ## Not part of the app
 
-`package/` (untracked) holds the original third-party art packs. The game never loads from it: the files in use were copied to `img/`, and the rest is for the zones that are not walkable yet. Characters, monsters and tiles are in the Liberated Pixel Cup (LPC) style: mostly 64x64 character frames on 32x32 tiles. `package/SOURCES.md` lists each pack's page, authors and licence. Update it when adding packs.
+`package/` (67 MB) holds the original third-party art packs. The game never loads from it: the files in use were copied to `img/`, and the rest is for the zones that are not walkable yet. Characters, monsters and tiles are in the Liberated Pixel Cup (LPC) style: mostly 64x64 character frames on 32x32 tiles. `package/SOURCES.md` lists each pack's page, authors and licence. Update it when adding packs.

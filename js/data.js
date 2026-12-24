@@ -199,6 +199,7 @@ const CREDITS = [
     ["Liberated Pixel Cup base art", "Lanea Zimmerman (Sharm), Stephen Challener (Redshrike), Charles Sanchez (CharlesGabriel), Manuel Riecke (MrBeast), Daniel Armstrong (HughSpectrum), opengameart.org", "CC-BY-SA 3.0"],
     ["Terrain, buildings and objects", "LPC Tile Atlas and Atlas2 by Adrix89, combining work by Lanea Zimmerman, Casper Nilsson, Daniel Eddeland, Johann Charlot, Skyler Robert Colladay, Barbara Rivera, Chris Phillips, Leo Villeveygoux, Mark Weyer and many others, all listed in the files beside the images", "CC-BY-SA 3.0"],
     ["Forest and cavern tiles", "Tuomo Untinen (Reemax), with Lanea Zimmerman, Hyptosis, Johann C, Manuel Riecke, William Thompson, Daniel Eddeland and Johannes Sjölund", "CC-BY-SA 3.0"],
+    ["Mine objects", "\"[LPC] Mine\" by bluecarrot16, Lanea Zimmerman (Sharm), Ivan Voirol and Reemax", "CC-BY 4.0"],
     ["Slime, bat and ghost", "Charles Sanchez (CharlesGabriel), bagzie, bluecarrot16; death animations by pvigier", "CC-BY-SA 3.0"],
     ["Wild boar and boarman", "BenCreating, based on work by Daniel Eddeland (daneeklu) and the LPC wolf", "CC-BY-SA 3.0"],
     ["Drakes", "Nila122, \"Drakes and lizardfolk\"", "CC-BY-SA 3.0"],
@@ -245,7 +246,7 @@ const ZONES = [
         boss: "forest_witch"
     },
     {
-        id: "mines", name: "Abandoned Mines", minLevel: 8,
+        id: "mines", name: "Abandoned Mines", minLevel: 8, map: "mines",
         desc: "Picks still ring in the deep. The miners never left; they just stopped being alive.",
         enemies: [{ id: "goblin", weight: 4 }, { id: "skeleton", weight: 4 }, { id: "golem", weight: 2 }],
         boss: "mine_overseer"

@@ -45,7 +45,7 @@ The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is vers
 
 ## How to play
 
-- **Walking**: the town, the Cave and the Haunted Forest are maps you walk around. Move with the arrow keys or WASD, and press `E` or Space to talk, open doors and use things. On a phone, or with a mouse, hold where you want to go and tap things to use them. Touching a monster starts a turn-based fight; you get a moment of safety after it. The other zones use menus for now, and "Town menu" lists everything in town without walking.
+- **Walking**: the town, the Cave, the Haunted Forest and the Abandoned Mines are maps you walk around. Move with the arrow keys or WASD, and press `E` or Space to talk, open doors and use things. On a phone, or with a mouse, hold where you want to go and tap things to use them. Touching a monster starts a turn-based fight; you get a moment of safety after it. The other zones use menus for now, and "Town menu" lists everything in town without walking.
 - Click an action or press its number key (1-9). `M` toggles sound effects, `N` toggles music.
 - **Market**: Blacksmith (weapons, armor, and repairs for worn weapons), Trinket Trader (one accessory with a passive), Apothecary (potions and combat consumables). Higher tiers unlock at levels 4, 8 and 12.
 - **Inventory**: equip, unequip, sell (50% of price, less for worn weapons) and use items. Gear in your pack shows how it compares with what you have equipped, and the Skills list shows what you have unlocked.

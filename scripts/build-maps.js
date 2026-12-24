@@ -1,6 +1,6 @@
 // Generates the starting versions of js/maps/*.js.
 //
-//   node scripts/build-maps.js [town] [cave] [forest]
+//   node scripts/build-maps.js [town] [cave] [forest] [mines]
 //
 // The output is Tiled's "JavaScript map" format, so the maps can also be opened and edited in Tiled
 // (https://www.mapeditor.org). Running this script again OVERWRITES such edits for the maps it builds.
@@ -16,7 +16,8 @@ const TILESETS = [
     { name: "build", width: 1024, height: 1024 },
     { name: "objects", width: 1024, height: 1024 },
     { name: "cavern", width: 768, height: 512 },
-    { name: "forest", width: 512, height: 512 }
+    { name: "forest", width: 512, height: 512 },
+    { name: "mine", width: 512, height: 1024 }
 ];
 let gid = 1;
 TILESETS.forEach(t => { t.first = gid; t.columns = t.width / 32; t.count = t.columns * t.height / 32; gid += t.count; });
@@ -27,6 +28,7 @@ const B = id => first("build") + id;
 const O = id => first("objects") + id;
 const C = id => first("cavern") + id;
 const F = id => first("forest") + id;
+const M = id => first("mine") + id;
 const BLOCK = C(111);
 
 const LAYERS = ["ground", "path", "detail", "solid", "above1", "above2", "above3", "collision"];
@@ -243,6 +245,47 @@ function buildTown() {
     map.save();
 }
 
+// ---- Underground ----
+
+/**
+ * Cuts rooms out of solid rock. `face(x, col)` picks the top tile of the rock face shown above each
+ * room; col is 0 at its left end, 2 at its right end and 1 between. Leave three rows for that face.
+ */
+function carve(map, floor, face) {
+    const isFloor = (x, y) => floor.has(x, y);
+    // The three rows above a floor's north edge show the rock face.
+    const faceRow = (x, y) => {
+        if (isFloor(x, y)) return -1;
+        for (let k = 1; k <= 3; k++) if (isFloor(x, y + k)) return 3 - k;
+        return -1;
+    };
+    const isFace = (x, y) => faceRow(x, y) >= 0;
+    const isVoid = (x, y) => !isFloor(x, y) && !isFace(x, y);
+
+    for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+            if (isFloor(x, y)) { map.set("ground", x, y, T(random() < 0.05 ? 370 : pick([371, 372]))); continue; }
+            map.block(x, y);
+            const row = faceRow(x, y);
+            if (row >= 0) {
+                map.set("ground", x, y, T(371));
+                const col = !isFace(x - 1, y) ? 0 : !isFace(x + 1, y) ? 2 : 1;
+                map.set("path", x, y, C(face(x, col) + row * 24));
+                continue;
+            }
+            const n = !isVoid(x, y - 1), s = !isVoid(x, y + 1), w = !isVoid(x - 1, y), e = !isVoid(x + 1, y);
+            let id = 111;
+            if (n || s || w || e) id = 86 + (n ? 0 : s ? 48 : 24) + (w ? 0 : e ? 2 : 1);
+            else if (!isVoid(x - 1, y - 1)) id = 89;
+            else if (!isVoid(x + 1, y - 1)) id = 90;
+            else if (!isVoid(x - 1, y + 1)) id = 113;
+            else if (!isVoid(x + 1, y + 1)) id = 114;
+            if (id !== 111) map.set("ground", x, y, T(371));
+            map.set("path", x, y, C(id));
+        }
+    }
+}
+
 // ---- The Cave ----
 
 function buildCave() {
@@ -260,38 +303,7 @@ function buildCave() {
         .rect(39, 15, 3, 11)                              // stair to the troll
         .rect(34, 7, 14, 9);                              // the troll's den
 
-    const isFloor = (x, y) => floor.has(x, y);
-    // The three rows above a floor's north edge show the rock face.
-    const faceRow = (x, y) => {
-        if (isFloor(x, y)) return -1;
-        for (let k = 1; k <= 3; k++) if (isFloor(x, y + k)) return 3 - k;
-        return -1;
-    };
-    const isFace = (x, y) => faceRow(x, y) >= 0;
-    const isVoid = (x, y) => !isFloor(x, y) && !isFace(x, y);
-
-    for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-            if (isFloor(x, y)) { map.set("ground", x, y, T(random() < 0.05 ? 370 : pick([371, 372]))); continue; }
-            map.block(x, y);
-            const row = faceRow(x, y);
-            if (row >= 0) {
-                map.set("ground", x, y, T(371));
-                const col = !isFace(x - 1, y) ? 0 : !isFace(x + 1, y) ? 2 : 1;
-                map.set("path", x, y, C(12 + row * 24 + col));
-                continue;
-            }
-            const n = !isVoid(x, y - 1), s = !isVoid(x, y + 1), w = !isVoid(x - 1, y), e = !isVoid(x + 1, y);
-            let id = 111;
-            if (n || s || w || e) id = 86 + (n ? 0 : s ? 48 : 24) + (w ? 0 : e ? 2 : 1);
-            else if (!isVoid(x - 1, y - 1)) id = 89;
-            else if (!isVoid(x + 1, y - 1)) id = 90;
-            else if (!isVoid(x - 1, y + 1)) id = 113;
-            else if (!isVoid(x + 1, y + 1)) id = 114;
-            if (id !== 111) map.set("ground", x, y, T(371));
-            map.set("path", x, y, C(id));
-        }
-    }
+    carve(map, floor, (x, col) => 12 + col);
 
     // Way out, and the dark crack that hides the gambler
     map.stamp("detail", 8, 5, [[129], [153]], C); map.open(8, 6);
@@ -421,8 +433,9 @@ function buildForest() {
 
     map.thing("spawn", "start", 3, 21);
     map.thing("spawn", "east", 52, 35);
+    map.thing("spawn", "mines", 52, 35);
     map.thing("exit", "town", 0, 20, { action: "town", spawn: "start", label: "Back to town" }, 1, 2);
-    map.thing("exit", "road", 55, 34, { action: "map", spawn: "east", label: "The road onward" }, 1, 2);
+    map.thing("exit", "road", 55, 34, { action: "zone:mines", spawn: "east", label: "To the mines" }, 1, 2);
 
     const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
     event("chest1", "chest", 8, 5, "Open the chest", "chest");
@@ -441,6 +454,106 @@ function buildForest() {
     map.save();
 }
 
-const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest };
+// ---- The Abandoned Mines ----
+
+function buildMines() {
+    const W = 60, H = 46;
+    const map = new GameMap("mines", W, H);
+    const floor = new Area()
+        .rect(4, 6, 14, 8).rect(17, 8, 12, 4)             // entrance
+        .rect(28, 5, 18, 12)                              // the pithead
+        .rect(8, 13, 3, 10).rect(4, 22, 14, 8)            // stores
+        .rect(17, 25, 8, 3).rect(24, 22, 16, 9)           // the junction
+        .rect(34, 16, 3, 7)
+        .rect(27, 30, 3, 6).rect(5, 35, 27, 8)            // flooded gallery
+        .rect(39, 25, 8, 3).rect(46, 21, 10, 10)          // the gold seam
+        .rect(50, 30, 3, 7).rect(36, 36, 20, 8)           // the overseer's hall
+        .rect(31, 39, 6, 2);
+    carve(map, floor, (x, col) => col === 0 ? 15 : col === 2 ? 17 : [15, 16, 16, 17][x % 4]);
+
+    const small = (x, y, tile) => { map.set("solid", x, y, tile); map.block(x, y); };
+    const tall = (x, y, top, bottom) => { map.set("above1", x, y - 1, top); small(x, y, bottom); };
+    /** Two tiles wide and two high; only the lower row is in the way. */
+    const heap = (x, y, id) => { map.stamp("above1", x, y - 1, [[id, id + 1]], M); map.stamp("solid", x, y, [[id + 16, id + 17]], M); map.block(x, y, 2); };
+    const lantern = (x, y) => { small(x, y, M(153)); map.thing("light", "lantern", x, y); };
+    const coal = 256, copper = 258, silver = 260, iron = 262, bronze = 264, gold = 268, goldBox = 366;
+
+    // Rails: along the entrance, down through the junction, and east to the gold
+    const across = (x1, x2, y) => { for (let x = x1; x <= x2; x++) map.set("detail", x, y, C(x === x1 ? 115 : x === x2 ? 117 : 116)); };
+    const down = (x, y1, y2) => { for (let y = y1; y <= y2; y++) map.set("detail", x, y, C(y === y1 ? 140 : y === y2 ? 163 : 139)); };
+    across(7, 35, 10); down(35, 11, 25); across(19, 53, 26);
+    map.set("detail", 35, 10, C(141)); map.set("detail", 35, 26, C(141));
+
+    // Entrance
+    map.stamp("detail", 10, 4, [[129], [153]], C); map.open(10, 5);
+    heap(5, 7, coal); heap(15, 7, copper); lantern(13, 7); small(4, 13, M(249)); small(17, 13, M(252));
+    map.set("detail", 6, 12, M(188)); map.set("detail", 14, 12, M(187));
+
+    // The pithead: a winding tower beside the open shaft
+    const tower = [0, 16, 32, 48, 64, 80, 96].map(row => [0, 1, 2, 3].map(i => row + i));
+    map.stamp("above1", 39, 6, tower.slice(0, 5), M); map.stamp("solid", 39, 11, tower.slice(5), M); map.block(39, 11, 4, 2);
+    map.stamp("path", 30, 12, [[464, 465, 466], [480, 481, 482], [496, 497, 498]], M); map.block(30, 12, 3, 3);
+    lantern(33, 14); lantern(44, 12); heap(43, 7, iron); heap(29, 7, coal); small(45, 16, M(250)); small(28, 16, M(253));
+    map.set("detail", 37, 15, M(187));
+
+    // Stores
+    map.stamp("above1", 5, 22, [[149, 150, 151]], M); map.stamp("solid", 5, 23, [[165, 166, 167]], M); map.block(5, 23, 3);
+    heap(12, 29, bronze); heap(15, 23, silver); lantern(12, 23); small(4, 26, B(447)); small(4, 27, B(479));
+    tall(17, 29, B(285), B(317)); tall(16, 29, B(285), B(317));
+    map.stamp("detail", 13, 19, [[210, 211, 212], [226, 227, 228], [242, 243, 244]], M);
+
+    // The junction
+    heap(25, 23, iron); heap(37, 30, coal); lantern(33, 24); lantern(25, 29); small(39, 22, M(251)); small(24, 22, M(248));
+    [[31, 28], [38, 23]].forEach(([x, y]) => map.set("detail", x, y, C(71)));
+    map.set("detail", 30, 23, M(188));
+
+    // Flooded gallery
+    const water = new Area().rect(10, 38, 6, 4).rect(19, 36, 5, 4);
+    blob(map, "path", water, { edge: 9, hole: 81, cols: 24, tile: C });
+    water.each((x, y) => map.block(x, y));
+    lantern(17, 39); lantern(29, 36); small(5, 35, M(252)); small(31, 42, M(249)); small(25, 42, M(253));
+    tall(8, 36, C(133), C(157)); map.stamp("solid", 26, 41, [[279]], C); map.block(26, 41);
+    [[7, 41], [18, 41], [26, 37]].forEach(([x, y]) => map.set("detail", x, y, C(71)));
+    map.set("detail", 8, 39, C(95));
+
+    // The gold seam
+    heap(47, 22, gold); heap(53, 22, gold); heap(54, 29, gold); heap(47, 30, goldBox); lantern(50, 22); lantern(54, 26);
+    map.set("detail", 52, 24, M(188)); map.set("detail", 49, 28, M(187));
+
+    // The overseer's hall
+    lantern(41, 37); lantern(49, 37); lantern(37, 43); lantern(54, 43); heap(37, 37, goldBox); heap(44, 43, gold); heap(47, 43, silver);
+    [[39, 41], [52, 41], [42, 42]].forEach(([x, y]) => map.set("detail", x, y, C(71)));
+    map.set("detail", 50, 42, C(95));
+    map.stamp("detail", 54, 34, [[129], [153]], C); map.open(54, 35);
+
+    for (let i = 0; i < 90; i++) {
+        const x = Math.floor(random() * W), y = Math.floor(random() * H);
+        if (["path", "solid", "detail", "collision", "above1"].some(l => map.get(l, x, y))) continue;
+        map.set("detail", x, y, M(pick([400, 401, 406, 407, 410, 411])));
+    }
+
+    map.thing("spawn", "start", 10, 8);
+    map.thing("spawn", "east", 54, 38);
+    map.thing("exit", "forest", 10, 5, { action: "zone:forest", spawn: "start", label: "Back to the forest" });
+    map.thing("exit", "road", 54, 35, { action: "map", spawn: "east", label: "Daylight" });
+
+    const event = (name, kind, x, y, label, sprite = "") => map.thing("event", name, x, y, { kind, label, sprite });
+    event("chest1", "chest", 5, 28, "Open the chest", "chest");
+    event("chest2", "chest", 6, 42, "Open the chest", "chest");
+    event("chest3", "chest", 55, 24, "Open the chest", "chest");
+    event("campfire", "campfire", 28, 25, "Sit by the campfire", "campfire");
+    event("shrine", "shrine", 30, 41, "Approach the shrine", "shrine");
+    event("merchant", "merchant", 31, 8, "Talk to the peddler", "peddler");
+    event("hideout", "hideout", 14, 21, "Crawl into the side tunnel");
+
+    const foe = (monster, x, y) => map.thing("monster", monster, x, y, { monster });
+    [["goblin", 22, 9], ["goblin", 42, 15], ["skeleton", 37, 8], ["goblin", 9, 18], ["skeleton", 14, 26], ["goblin", 8, 27], ["skeleton", 30, 29],
+        ["golem", 36, 28], ["skeleton", 28, 33], ["skeleton", 17, 36], ["goblin", 7, 37], ["golem", 27, 39], ["goblin", 42, 26], ["golem", 51, 25],
+        ["skeleton", 51, 33]].forEach(([id, x, y]) => foe(id, x, y));
+    map.thing("boss", "mine_overseer", 45, 39, { monster: "mine_overseer" });
+    map.save();
+}
+
+const BUILDERS = { town: buildTown, cave: buildCave, forest: buildForest, mines: buildMines };
 const wanted = process.argv.slice(2);
 (wanted.length ? wanted : Object.keys(BUILDERS)).forEach(name => { seed = 7; BUILDERS[name](); });

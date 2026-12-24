@@ -12,11 +12,11 @@ const world = (() => {
     const LEASH = 230;              // and gives up this far from home
     const RESPAWN_MS = 60000;
     const GRACE_MS = 2500;          // safe moment after arriving, fleeing or winning
-    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120 };
-    // A colour laid over a whole map, and optionally patches of drifting fog.
-    const MOODS = { forest: { color: 0x0c1638, alpha: 0.5, fog: 16 } };
+    const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50 };
+    // A colour laid over a whole map, and optionally patches of drifting fog or a lamp the hero carries.
+    const MOODS = { forest: { color: 0x0c1638, alpha: 0.5, fog: 16 }, mines: { color: 0x080510, alpha: 0.48, lamp: true } };
     const calm = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    const TILESETS = ["terrain", "build", "objects", "cavern", "forest"];
+    const TILESETS = ["terrain", "build", "objects", "cavern", "forest", "mine"];
     const PROPS = {
         chest: { file: "build", frames: [719], used: 751 },
         campfire: { file: "forest", frames: [81, 82, 83], used: 80 },
@@ -288,21 +288,19 @@ const world = (() => {
                 this.refreshEvents();
             }
 
+            /** A pool of warm light, drawn over the map's darkness. */
+            glow(x, y, scale) {
+                if (!this.textures.exists("glow")) this.textures.addCanvas("glow", haze(128, 128, "255,190,110", 0.3));
+                return this.add.image(x, y, "glow").setScale(scale).setBlendMode(Phaser.BlendModes.ADD).setDepth(150002);
+            }
+
             setMood(mood, width, height) {
                 this.fog = [];
+                this.lamp = mood && mood.lamp ? this.glow(0, 0, 2) : null;
                 if (!mood) return;
                 this.add.rectangle(0, 0, width, height, mood.color, mood.alpha).setOrigin(0).setDepth(150000);
                 if (!mood.fog) return;
-                if (!this.textures.exists("fog")) {
-                    const canvas = sprites.newCanvas(128, 64), g = canvas.getContext("2d");
-                    g.scale(1, 0.5);
-                    const glow = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-                    glow.addColorStop(0, "rgba(200,215,235,0.30)");
-                    glow.addColorStop(1, "rgba(200,215,235,0)");
-                    g.fillStyle = glow;
-                    g.fillRect(0, 0, 128, 128);
-                    this.textures.addCanvas("fog", canvas);
-                }
+                if (!this.textures.exists("fog")) this.textures.addCanvas("fog", haze(128, 64, "200,215,235", 0.3));
                 for (let i = 0; i < mood.fog; i++) {
                     const patch = this.add.image(Math.random() * width, (i + 0.5) / mood.fog * height, "fog").setScale(3 + Math.random() * 2).setDepth(150001);
                     patch.drift = calm ? 0 : 6 + Math.random() * 10;
@@ -331,13 +329,14 @@ const world = (() => {
 
             addThing(t) {
                 const label = (text, y) => {
-                    const sign = this.add.text(t.x, y, text, { fontFamily: "Segoe UI, sans-serif", fontSize: "11px", color: "#ffffff", stroke: "#000000", strokeThickness: 3 })
-                        .setOrigin(0.5, 1).setResolution(3).setDepth(200000);
+                    const sign = this.add.text(t.x, y, text, { fontFamily: "Segoe UI, sans-serif", fontSize: "33px", color: "#ffffff", stroke: "#000000", strokeThickness: 9 })
+                        .setOrigin(0.5, 1).setScale(1 / 3).setDepth(200000);   // drawn large, so it stays sharp when zoomed
                     // Keep signs at the edge of the map readable.
                     const half = sign.displayWidth / 2 + 4;
                     sign.x = Phaser.Math.Clamp(sign.x, half, this.physics.world.bounds.width - half);
                 };
                 if (t.type === "spawn") { this.spawns[t.name] = t; return; }
+                if (t.type === "light") { this.glow(t.x, t.y - 16, 1.6); return; }
                 if (t.type === "exit") { this.exits.push(t); label(t.label, t.top - 4); return; }
                 if (t.type === "monster") {
                     const foe = { monster: t.monster, homeX: t.x, homeY: t.y, sprite: this.actor(t.monster, t.x, t.y), dead: false, nextThought: 0 };
@@ -448,9 +447,10 @@ const world = (() => {
                 const exit = this.exits.find(t => x >= t.left && x <= t.right && y >= t.top && y <= t.bottom + 2);
                 if (exit) {
                     arriveAt = exit.spawn;
-                    // Leaving for another map uses that map's own starting point.
-                    const target = exit.action === "town" ? "town" : exit.action.startsWith("zone:") ? ZONES.find(z => z.id === exit.action.slice(5)).map : mapName;
-                    if (target !== mapName) arriveAt = target === "town" ? mapName : "start";
+                    // On another map, arrive at the spawn named after this one, or at its start. A locked
+                    // zone opens the world map instead, so the hero may yet come back here.
+                    const zone = exit.action.startsWith("zone:") && ZONES.find(z => z.id === exit.action.slice(5));
+                    if (exit.action === "town" || (zone && zoneUnlocked(zone))) arriveAt = mapName;
                     return runWorldAction(exit.action);
                 }
 
@@ -477,6 +477,7 @@ const world = (() => {
                 this.hero.setVelocity(length ? dx / length * HERO_SPEED : 0, length ? dy / length * HERO_SPEED : 0);
                 if (length) this.hero.facing = facing(dx, dy);
                 this.animate(this.hero, length > 0);
+                if (this.lamp) this.lamp.setPosition(this.hero.x, this.hero.y - 24);
                 this.hero.setAlpha(this.foes.length && this.time.now < this.graceUntil && Math.floor(this.time.now / 120) % 2 ? 0.5 : 1);
             }
 
@@ -526,6 +527,18 @@ const world = (() => {
     }
 
     const facing = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+
+    /** A soft oval that fades out toward its edge. */
+    function haze(width, height, rgb, alpha) {
+        const canvas = sprites.newCanvas(width, height), g = canvas.getContext("2d"), r = width / 2;
+        g.scale(1, height / width);
+        const fade = g.createRadialGradient(r, r, 0, r, r, r);
+        fade.addColorStop(0, `rgba(${rgb},${alpha})`);
+        fade.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = fade;
+        g.fillRect(0, 0, width, width);
+        return canvas;
+    }
 
     /** A map object with its properties unpacked and its bottom centre as x, y. */
     function readThing(o) {
