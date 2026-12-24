@@ -4,7 +4,7 @@ A turn-based browser RPG in plain HTML, CSS and JavaScript, also wrapped as an A
 
 ## Rules
 
-- **Never build the APK on your own.** The Android builder is on another PC. Do not run Gradle (`gradlew`, `assembleDebug`) or `npm run android:sync` unless the user explicitly says it is time to build the APK. Finishing a feature is not a reason to build. Change the web game, test it in Node and a browser, and leave `android/` and `www/` alone.
+- **Never build the APK on your own.** The Android builder is on another PC. Do not run Gradle (`gradlew`, `assembleDebug`) or `npm run android:sync` unless the user explicitly says to create the APK. They only say that on the PC with the builder; then follow the `create-apk` skill (`.claude/skills/create-apk/SKILL.md`), which syncs and builds on that PC. Finishing a feature is not a reason to build. Change the web game, test it in Node and a browser, and leave `android/` and `www/` alone.
 
 ## Commands
 
@@ -13,7 +13,7 @@ npm test               # smoke test, needs only Node; run after every change to 
 npm start              # npx serve . (opening index.html directly also works)
 node scripts/build-maps.js [town] [cave] [forest] [mines] [peaks] [lair]   # regenerates js/maps/*.js, OVERWRITING edits made in Tiled
 
-# Only when the user asks for an APK (see Rules):
+# Only when the user asks for an APK, on the builder PC (see Rules and the create-apk skill):
 npm run android:sync   # copy the game into www/, then into android/
 cd android && ./gradlew assembleDebug   # JAVA_HOME = Android Studio's jbr; see README
 ```
