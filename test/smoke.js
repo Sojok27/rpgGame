@@ -240,6 +240,22 @@ const clickAll = open => {
     }
 };
 
+// A fallen boss offers town or staying, and goes to town by itself when nothing is chosen.
+startNewGame();
+startBattle("cave_troll", "cave"); defeatMonster(); drain();
+if (battle || !shown.some(a => a.label === "Visit the Market")) throw new Error("an unanswered boss prompt should end in town");
+bossFallenScreen("cave_troll", "cave");
+shown.find(a => a.label === "Stay and continue").onClick(); drain();
+if (!shown.some(a => a.label === "Explore")) throw new Error("staying after a boss should keep the hero in the zone");
+bossFallenScreen("cave_troll", "cave");
+shown.find(a => a.label === "Spend perk points").onClick(); drain();
+if (shown.some(a => a.label === "Visit the Market")) throw new Error("spending perk points should stop the trip to town");
+
+// The map opened from inside a zone leads back there.
+worldMap("cave");
+shown.find(a => a.label === "Close the map").onClick();
+if (!shown.some(a => a.label === "Explore")) throw new Error("closing the map should return to the zone");
+
 // Perks: one point per level, spent on stats.
 startNewGame();
 if (perkPoints() !== 0) throw new Error("a new hero should have no perk points");

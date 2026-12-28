@@ -204,8 +204,11 @@ function setActions(actions) {
     drawActions(actions);
 }
 
+let screenSerial = 0;   // goes up with every new set of buttons, so a timer can tell its screen has gone
+
 /** Draws the buttons without leaving the map. Only world.js should call this directly. */
 function drawActions(actions) {
+    screenSerial++;
     el.actions.innerHTML = "";
     actions.forEach((action, index) => {
         const btn = document.createElement("button");

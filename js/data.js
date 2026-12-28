@@ -148,6 +148,8 @@ const GEAR_DROP = {
     odds: [["fine", 0.6], ["rare", 0.3], ["epic", 0.1]],
     bossOdds: [["rare", 0.65], ["epic", 0.35]]
 };
+const BOSS_RESPAWN_MS = 60000;      // a beaten boss is back on its map after this, or when you re-enter
+const BOSS_TOWN_SECONDS = 15;       // after a boss falls, how long to choose before being taken to town
 const REPAIR_RATIO = 0.4;   // a full repair costs this share of the weapon's price
 
 // ---- Perks ----

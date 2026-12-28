@@ -791,8 +791,8 @@ function defeatMonster() {
     const xpWon = rewardXp(m.xp);
     changeGold(goldWon);
     player.kills++;
-    if (m.boss) player.bossesDefeated[m.id] = true;
-    log(m.boss ? `${m.name} falls. The ${zoneName(zoneId)} is yours.` : `The ${m.name} screams "arghhhh!" and dies.`, "good");
+    if (m.boss) { player.bossesDefeated[m.id] = true; world.bossFell(m.id); }
+    log(m.boss ? `${m.name} falls. The ${placeName(zoneId)} is yours.` : `The ${m.name} screams "arghhhh!" and dies.`, "good");
     log(`You gain ${xpWon} XP and ${goldWon} gold.`, "gold");
     const drops = rollDrops(m);
     if (drops.length) log(`Loot: ${drops.join(", ")}.`, "gold");
@@ -827,6 +827,7 @@ function defeatMonster() {
             fx.levelUp();
             setTimeout(() => sfx.play("levelup"), 150);
         }
+        if (m.boss && zoneId) return bossFallenScreen(m.id, zoneId);
         setText(levels > 0 ? `Victory! You feel stronger — level ${player.level}.` : "Victory! The way forward is clear.");
         const actions = [];
         if (zoneId) actions.push({ label: "Keep exploring", hint: zoneName(zoneId), onClick: () => zoneScreen(zoneId), kind: "danger" });
@@ -840,6 +841,9 @@ function zoneName(zoneId) {
     const zone = ZONES.find(z => z.id === zoneId);
     return zone ? zone.name : "wilds";
 }
+
+/** The zone's name for use after "the": "Cave", not "The Cave". */
+const placeName = zoneId => zoneName(zoneId).replace(/^The /, "");
 
 /** Phoenix Feather: once per fight, a killing blow leaves the hero standing. Returns true if it fired. */
 function tryRevive() {
@@ -885,6 +889,7 @@ function winGame() {
     const healthLeft = player.health / player.maxHealth;   // before a level-up heals the hero
     player.kills++;
     player.bossesDefeated[m.id] = true;
+    world.bossFell(m.id);
     const goldWon = rewardGold(m.gold);
     const xpWon = rewardXp(m.xp);
     changeGold(goldWon);

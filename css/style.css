@@ -694,6 +694,14 @@ body {
     line-height: 1.6;
 }
 
+.town-countdown strong {
+    display: inline-block;
+    min-width: 1.4em;
+    color: var(--gold);
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .title-card .controls {
     margin-top: 18px;
     font-size: 0.8rem;
@@ -1384,6 +1392,12 @@ body {
 
 .map-node.town circle {
     stroke: var(--gold);
+}
+
+.map-node.here circle {
+    fill: #4a3412;
+    stroke: var(--gold);
+    stroke-width: 4;
 }
 
 .map-node.locked {

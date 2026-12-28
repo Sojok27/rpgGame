@@ -56,7 +56,9 @@ The Gradle wrapper is set to 9.1.0 because Android Studio's bundled Java is vers
 - **Inn**: full heal for gold.
 - **Bounty Board**: take up to two bounties ("Slay 3 × Dire Wolf") and collect gold and XP when they are done.
 - **Hero**: spend perk points and review achievements. Every level after the first grants one perk point: Might (+2 attack), Vigor (+12 max health), Guard (+1 defense) or Precision (+2% crit).
-- **Set Out**: an illustrated map of five zones — The Cave (1), Haunted Forest (4), Abandoned Mines (8), Frozen Peaks (12), Dragon's Lair (15). Each has random encounters and a boss. A zone opens when you reach its level and have beaten the previous zone's boss. Bosses can be fought again, for 35% of the rewards.
+- **Set Out**: an illustrated map of five zones — The Cave (1), Haunted Forest (4), Abandoned Mines (8), Frozen Peaks (12), Dragon's Lair (15). Each has random encounters and a boss. A zone opens when you reach its level and have beaten the previous zone's boss. Bosses can be fought again, for 35% of the rewards: a beaten boss leaves its map and returns after a minute, or as soon as you leave the area and come back.
+- **Map button**: beside every walkable map. It opens the world map, shows where you are, and lets you travel to town or any open zone, or close it and carry on where you stood.
+- **After a boss**: choose to move to town or stay and continue. If you choose nothing for 15 seconds, you are taken to town. (The Dragon's victory screen waits for you, since it also offers New Game+.)
 - Progress autosaves whenever you are safely out of combat. Dying returns you to the last autosave at the cost of 20% of your gold.
 
 ## Presentation

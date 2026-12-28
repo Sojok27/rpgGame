@@ -110,10 +110,12 @@ function restAtInn() {
 
 /** The actions offered beside a map while the hero is walking. */
 function exploreActions(mapName) {
-    const back = mapName === "town" ? town : () => zoneScreen(ZONES.find(z => z.map === mapName).id);
+    const zone = ZONES.find(z => z.map === mapName);
+    const back = zone ? () => zoneScreen(zone.id) : town;
     return [
         { label: "Inventory", hint: "Equip gear, use potions", onClick: () => inventoryScreen(back) },
         { label: perkPoints() ? `Hero (${perkPoints()} perk point${perkPoints() === 1 ? "" : "s"})` : "Hero", hint: "Perks and achievements", onClick: () => heroScreen(back) },
+        { label: "Map", hint: "See the world and travel", onClick: () => worldMap(zone && zone.id) },
         ...(mapName === "town" ? [
             { label: "Town menu", hint: "Every service as a list", onClick: townMenuScreen, kind: "neutral" },
             { label: "Title Screen", hint: "Save and return to the title", onClick: titleScreen, kind: "neutral" }
@@ -388,11 +390,13 @@ function useConsumableOutOfCombat(id, back) {
 
 // ---- World ----
 
-function worldMap() {
+/** The world map. `here` is the zone it was opened from, if the hero is still standing in one. */
+function worldMap(here) {
+    if (!ZONES.some(z => z.id === here)) here = null;   // buttons pass their click event
     sfx.music("wild");
     hideInventory();
     clearLog();
-    setText("The road forks at the edge of town. Each path leads somewhere worse than the last.");
+    setText(here ? `You unfold your map. You are in the ${placeName(here)}.` : "The road forks at the edge of town. Each path leads somewhere worse than the last.");
 
     const order = ["town", ...ZONES.map(z => z.id)];
     const road = order.map(id => MAP_NODES[id].join(",")).join(" ");
@@ -400,10 +404,10 @@ function worldMap() {
         const [x, y] = MAP_NODES[zone.id];
         const open = zoneUnlocked(zone);
         const done = Boolean(player.bossesDefeated[zone.boss]);
-        return `<g class="map-node${open ? "" : " locked"}${done ? " done" : ""}" data-zone="${zone.id}" transform="translate(${x} ${y})">
+        return `<g class="map-node${open ? "" : " locked"}${done ? " done" : ""}${zone.id === here ? " here" : ""}" data-zone="${zone.id}" transform="translate(${x} ${y})">
             <circle r="27"/><text class="map-glyph" y="2">${open ? ZONE_GLYPHS[zone.id] : "🔒"}</text>
             <text class="map-label" y="46">${escapeHtml(zone.name)}</text>
-            <text class="map-sub" y="60">${escapeHtml(open ? (done ? "boss slain" : `level ${zone.minLevel}+`) : zoneLockReason(zone))}</text></g>`;
+            <text class="map-sub" y="60">${escapeHtml(zone.id === here ? "you are here" : open ? (done ? "boss slain" : `level ${zone.minLevel}+`) : zoneLockReason(zone))}</text></g>`;
     }).join("");
     const [tx, ty] = MAP_NODES.town;
     showPanelHtml(`<div class="map-wrap"><svg class="world-map" viewBox="0 0 600 300" role="img" aria-label="World map">
@@ -417,7 +421,8 @@ function worldMap() {
     });
 
     setActions([
-        ...ZONES.map(zone => {
+        ...(here ? [{ label: "Close the map", hint: "Carry on where you were", onClick: () => zoneScreen(here), kind: "neutral" }] : []),
+        ...ZONES.filter(zone => zone.id !== here).map(zone => {
             const reason = zoneLockReason(zone);
             return {
                 label: zone.name,
@@ -457,6 +462,31 @@ function zoneScreen(zoneId) {
         { label: "Back to the Map", onClick: worldMap, kind: "neutral" },
         { label: "Back to Town Square", onClick: town, kind: "neutral" }
     ]);
+}
+
+/** After a zone's boss falls: go to town or stay. Without an answer, the hero is taken to town. */
+function bossFallenScreen(bossId, zoneId) {
+    const boss = MONSTERS[bossId].name, place = placeName(zoneId);
+    const townHint = seconds => `Automatic in ${seconds} s`;   // on phones the buttons cover the panel
+    const goTown = () => { town(); setText(`With the ${boss} beaten, you make your way back to the town square.`); };
+    setText(`Victory! The ${boss} is beaten. Head back to town, or stay in the ${place}?`);
+    showPanelHtml(`<div class="title-card town-countdown"><h2>${escapeHtml(boss)} defeated</h2>
+        <p>Returning to town in <strong id="townCountdown">${BOSS_TOWN_SECONDS}</strong> seconds unless you choose.</p></div>`);
+    setActions([
+        { label: "Stay and continue", hint: `Keep exploring the ${place}`, onClick: () => zoneScreen(zoneId), kind: "danger" },
+        { label: "Move to town", hint: townHint(BOSS_TOWN_SECONDS), onClick: goTown },
+        ...(perkPoints() > 0 ? [{ label: "Spend perk points", hint: `${perkPoints()} to spend, then choose`, onClick: () => heroScreen(() => bossFallenScreen(bossId, zoneId)) }] : [])
+    ]);
+    const screen = screenSerial;
+    let left = BOSS_TOWN_SECONDS;
+    const tick = () => {
+        if (screen !== screenSerial) return;   // the player has chosen
+        if (--left <= 0) return goTown();
+        document.querySelector("#townCountdown").textContent = left;
+        document.querySelectorAll("#actions .action-hint")[1].textContent = townHint(left);
+        setTimeout(tick, 1000);
+    };
+    setTimeout(tick, 1000);
 }
 
 const EGG_DRAWS = 4;   // about a 1 in 3 chance to win, so the gamble is a real one
@@ -508,7 +538,8 @@ function victoryScreen() {
     showPanelHtml(summaryHtml(runSummary()));
     setActions([
         { label: `Start New Game+${ng + 1}`, hint: "Keep your level, gear and gold. Enemies hit harder and drop more.", onClick: startNewGamePlus, kind: "danger" },
-        { label: "Keep exploring", hint: "Wander the world as a legend", onClick: town },
+        { label: "Move to town", hint: "Wander the world as a legend", onClick: town },
+        { label: "Stay and continue", hint: "Keep exploring the Dragon's Lair", onClick: () => zoneScreen("lair") },
         { label: "Start Fresh", hint: "Reset everything", onClick: () => confirmNewGame(victoryScreen), kind: "neutral" }
     ]);
 }

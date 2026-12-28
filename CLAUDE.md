@@ -54,6 +54,8 @@ After changing state, call `render()` (HUD and battle stage), then re-call the s
 - Reaching something calls `runWorldAction("verb:id")` in `main.js` (`shop`, `inn`, `bounties`, `map`, `town`, `zone`, `talk`, `boss`). Touching a monster calls `startBattle`. After a fight or a screen, `world.enter()` brings the map back as it was left.
 - Maps are in Tiled's JavaScript format. Tile layers: ground, path, detail, solid (under the hero), above1-3 (over the hero), collision (any tile blocks). Objects in `things` have type spawn, exit, door, npc, monster, event, boss or light. An exit to another map arrives at the spawn named after the map being left, or at `start`.
 - Chests, shrines and campfires are recorded in `player.eventsUsed` and refill after `EVENT_REFILL_KILLS` kills (`eventReady`, `markEventUsed`).
+- Beaten bosses leave the map (`world.bossFell`) and return after `BOSS_RESPAWN_MS` or on re-entry (`returnBosses`). `bossFallenScreen()` counts down `BOSS_TOWN_SECONDS` to town; it stops when `screenSerial` changes, which every `drawActions()` does. The Dragon goes to `victoryScreen()` instead, with no countdown.
+- `worldMap(zoneId)` is the map opened from inside a zone, with a way back; `worldMap()` is the one on the road.
 - `MOODS` in `world.js` gives a map a colour tint, drifting fog, falling snow, rising embers or a lamp for the hero; `CHASE_SPEED` sets how fast each monster chases.
 - Never read sheet pixels back (`getImageData`, WebGL textures from files): on `file://` the images taint the canvas. `world.js` uses Phaser's canvas renderer there for that reason.
 - `world.debug()` gives the scene and hero for poking about in the browser console.

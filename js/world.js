@@ -11,6 +11,7 @@ const world = (() => {
     const SIGHT = 120;              // a monster this close gives chase
     const LEASH = 230;              // and gives up this far from home
     const RESPAWN_MS = 60000;
+    const BOSS_ROOM = 70;           // a boss waits for the hero to be this far off before it reappears
     const GRACE_MS = 2500;          // safe moment after arriving, fleeing or winning
     const CHASE_SPEED = { bat: 105, beast: 95, spider: 85, bandit: 95, dire_wolf: 120, goblin: 100, skeleton: 75, golem: 50, ice_wraith: 90, frost_giant: 60, harpy: 125, drake: 105, cultist: 80 };
     // A colour laid over a whole map, and optionally patches of drifting fog,
@@ -124,7 +125,8 @@ const world = (() => {
     function comeBack(spawn) {
         resize();
         scene.scene.resume();
-        if (spawn) scene.placeHero(spawn);
+        // A spawn means the hero had left by an exit, so this is a fresh visit and beaten bosses are back.
+        if (spawn) { scene.placeHero(spawn); scene.returnBosses(true); }
         if (engaged) {
             const { foe, kills } = engaged;
             engaged = null;
@@ -158,6 +160,17 @@ const world = (() => {
         } else {
             runWorldAction(thing.action);
         }
+    }
+
+    /** A boss has been beaten: it leaves the map until it respawns (see returnBosses). */
+    function bossFell(id) {
+        const boss = scene && scene.things.find(t => t.type === "boss" && t.monster === id);
+        if (!boss) return;
+        boss.spent = true;
+        boss.backAt = Date.now() + BOSS_RESPAWN_MS;   // the scene's own clock stops while it is paused
+        boss.sprite.disableBody(true, true);
+        boss.sign.setVisible(false);
+        if (nearest === boss) nearest = null;
     }
 
     const eventKey = thing => mapName + ":" + thing.name;
@@ -350,6 +363,7 @@ const world = (() => {
                     // Keep signs at the edge of the map readable.
                     const half = sign.displayWidth / 2 + 4;
                     sign.x = Phaser.Math.Clamp(sign.x, half, this.physics.world.bounds.width - half);
+                    return sign;
                 };
                 if (t.type === "spawn") { this.spawns[t.name] = t; return; }
                 if (t.type === "light") { this.glow(t.x, t.y - 16, t.size || 1.6); return; }
@@ -365,8 +379,8 @@ const world = (() => {
                     const sprite = this.actor(t.monster, t.x, t.y);
                     this.block(sprite);
                     this.animate(sprite, false);
-                    label(MONSTERS[t.monster].name, t.y - sprite.displayHeight + 3);
-                    this.things.push({ ...t, label: `Challenge ${MONSTERS[t.monster].name}`, action: "boss:" + t.monster });
+                    const sign = label(MONSTERS[t.monster].name, t.y - sprite.displayHeight + 3);
+                    this.things.push({ ...t, sprite, sign, label: `Challenge ${MONSTERS[t.monster].name}`, action: "boss:" + t.monster });
                     return;
                 }
                 if (t.type === "npc") {
@@ -442,6 +456,17 @@ const world = (() => {
                 foe.backAt = this.time.now + RESPAWN_MS;
             }
 
+            /** Beaten bosses come back when their minute is up, but never on top of the hero. */
+            returnBosses(now = false) {
+                this.things.filter(t => t.type === "boss" && t.spent).forEach(t => {
+                    if (!now && (Date.now() < t.backAt || Phaser.Math.Distance.Between(this.hero.x, this.hero.y, t.x, t.y) < BOSS_ROOM)) return;
+                    t.spent = false;
+                    t.sprite.enableBody(true, t.x, t.y, true, true);
+                    t.sign.setVisible(true);
+                    this.animate(t.sprite, false);
+                });
+            }
+
             sendHome(foe) {
                 foe.sprite.body.reset(foe.homeX, foe.homeY);
             }
@@ -476,6 +501,7 @@ const world = (() => {
                     return runWorldAction(exit.action);
                 }
 
+                this.returnBosses();
                 let best = null, bestDistance = REACH;
                 this.things.forEach(t => {
                     if (t.spent) return;
@@ -569,7 +595,7 @@ const world = (() => {
     }
 
     return {
-        enter, pause, reset,
+        enter, pause, reset, bossFell,
         available,
         isActive: () => active,
         /** For tests and debugging. */
